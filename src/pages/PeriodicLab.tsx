@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PeriodicTable, TrendChart } from '../components/PeriodicTable'
+import { LabFlow } from '../components/StudyFlow'
 import { Kicker, Readout } from '../components/ui'
 import { categoryLabel, elementOf } from '../data/elements'
 import { KJ_MOL_TO_EV } from '../physics/constants'
@@ -28,7 +29,9 @@ export function PeriodicLab() {
   }
 
   return (
-    <section className="grid min-h-full grid-cols-1 xl:h-full xl:min-h-0 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <section className="flex min-h-full flex-col xl:h-full xl:min-h-0 xl:overflow-hidden">
+      <LabFlow labPath="/lab/periodic" />
+      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="overflow-auto px-5 py-5">
         <Kicker>Периодическая таблица</Kicker>
         <div className="mt-3 flex items-end justify-between gap-4">
@@ -87,6 +90,7 @@ export function PeriodicLab() {
           <p className="mt-6 text-sm text-muted-foreground">Включите сравнение и щёлкните второй элемент. Повторный щелчок по нему снимает выбор.</p>
         )}
       </aside>
+      </div>
     </section>
   )
 }

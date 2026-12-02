@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { RadialPlot } from '../components/RadialPlot'
+import { LabFlow } from '../components/StudyFlow'
 import { Kicker } from '../components/ui'
 import { OrbitalView } from '../components/OrbitalView'
 import { ORBITAL_CATALOG, mostProbableRadius, sampleOrbital } from '../physics/orbitals'
@@ -18,7 +19,9 @@ export function OrbitalsLab() {
   }, [openLab])
 
   return (
-    <section className="grid min-h-full grid-cols-1 xl:h-full xl:min-h-0 xl:grid-cols-[320px_minmax(0,1fr)]">
+    <section className="flex min-h-full flex-col xl:h-full xl:min-h-0 xl:overflow-hidden">
+      <LabFlow labPath="/lab/orbitals" />
+      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)]">
       <div className="min-h-0 overflow-auto border-r border-border px-6 py-6">
         <Kicker>Лаборатория орбиталей</Kicker>
         <h1 className="mt-2 font-sans text-3xl text-primary">Плотность, не траектория</h1>
@@ -89,6 +92,7 @@ export function OrbitalsLab() {
         <div className="min-h-0 border-t border-border">
           <RadialPlot n={spec.n} l={spec.l} nuclearZ={nuclearZ} />
         </div>
+      </div>
       </div>
     </section>
   )

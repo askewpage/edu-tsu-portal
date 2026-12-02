@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PeriodicTable } from '../components/PeriodicTable'
 import { StructureBoxes } from '../components/StructureBoxes'
 import { StructureStage } from '../components/StructureStage'
-import { ElementSelect, Kicker } from '../components/ui'
+import { LabFlow } from '../components/StudyFlow'
+import { ElementSelect } from '../components/ui'
 import { elementOf } from '../data/elements'
 import { configuration, formatConfig, superscriptNumber } from '../physics/electrons'
 import { splitCore, type LevelOrder } from '../physics/structure'
@@ -55,41 +56,57 @@ export function StructureLab() {
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(340px,0.9fr)]">
-        <div className="flex min-h-0 flex-col border-b border-border xl:border-r xl:border-b-0">
-          <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-4">
-            <div>
-              <Kicker>Электронное строение</Kicker>
-              <h1 className="font-sans text-2xl text-primary">Оболочки и ячейки</h1>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" aria-pressed={!bySubshell} className={chip(!bySubshell)} onClick={() => setBySubshell(false)}>
-                Цвет по оболочке
-              </button>
-              <button type="button" aria-pressed={bySubshell} className={chip(bySubshell)} onClick={() => setBySubshell(true)}>
-                Цвет по подуровню
-              </button>
-              <button type="button" aria-pressed={!running} className={chip(!running)} onClick={() => setRunning((value) => !value)}>
-                {running ? 'Остановить электроны' : 'Продолжить вращение'}
-              </button>
-            </div>
-          </div>
-          <p className="px-5 pt-2 text-xs text-muted-foreground">
-            Кольцо — главное число n, не орбита. Вращение не изображает движение: оно только разделяет оболочки. Ячейки справа — основное состояние по правилу Хунда.
-          </p>
-          <div className="min-h-[280px] flex-1 bg-viewport">
+    <section className="flex min-h-full flex-col xl:h-full xl:min-h-0 xl:overflow-hidden">
+      <LabFlow labPath="/lab/structure" />
+      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
+        <div className="relative min-h-[480px] bg-viewport xl:min-h-0">
+          <div className="absolute inset-0">
             <StructureStage fills={fills} bySubshell={bySubshell} running={running} />
           </div>
-          <ul className="flex flex-wrap gap-4 px-5 py-2 text-xs text-muted-foreground">
-            <li><span className="text-[#2563eb]">●</span> s</li>
-            <li><span className="text-[#059669]">●</span> p</li>
-            <li><span className="text-[#d97706]">●</span> d</li>
-            <li><span className="text-[#7c3aed]">●</span> f</li>
-          </ul>
+          <div className="absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-[#071422] via-[#071422]/85 to-transparent px-5 pt-4 pb-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs tracking-[0.16em] text-slate-300 uppercase">Электронное строение</p>
+                <h1 className="font-sans text-2xl text-white">Оболочки и ячейки</h1>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" aria-pressed={!bySubshell} className={darkChip(!bySubshell)} onClick={() => setBySubshell(false)}>
+                  Цвет по оболочке
+                </button>
+                <button type="button" aria-pressed={bySubshell} className={darkChip(bySubshell)} onClick={() => setBySubshell(true)}>
+                  Цвет по подуровню
+                </button>
+                <button type="button" aria-pressed={!running} className={darkChip(!running)} onClick={() => setRunning((value) => !value)}>
+                  {running ? 'Остановить электроны' : 'Продолжить вращение'}
+                </button>
+              </div>
+            </div>
+          </div>
+          <p className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#071422] to-transparent px-5 pt-8 pb-3 text-xs text-slate-300">
+            Кольцо — главное число n, не орбита. Вращение не изображает движение. Ячейки справа — основное состояние по правилу Хунда.
+            <span className="mt-1 flex flex-wrap gap-3">
+              <span style={{ color: '#2563eb' }}>● s</span>
+              <span style={{ color: '#059669' }}>● p</span>
+              <span style={{ color: '#d97706' }}>● d</span>
+              <span style={{ color: '#7c3aed' }}>● f</span>
+            </span>
+          </p>
         </div>
-        <div className="flex min-h-0 flex-col">
-          <div className="flex flex-wrap gap-2 px-4 pt-4">
+        <div className="flex min-h-0 flex-col overflow-auto border-border xl:border-l">
+          <div className="px-4 pt-4">
+            <p className="font-sans text-3xl text-primary">
+              {element?.symbol} <span className="text-2xl text-foreground">{element?.name}</span>
+            </p>
+            <p className="mt-1 font-mono text-sm break-all" aria-label="Электронная формула">
+              {parts.core.map((item) => piece(item.id, item.electrons)).join('')}
+              <span className="text-secondary">{parts.valence.map((item) => piece(item.id, item.electrons)).join('')}</span>
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Синим выделен хвост после остова благородного газа. У {element?.symbol} это {formatConfig(parts.valence) || 'вся внешняя оболочка'}.
+              Сравнение с кольцами Бора — в <Link to={`/lab/shells`} className="text-primary">лаборатории оболочек</Link>.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 px-4 pt-3">
             <button type="button" aria-pressed={order === 'n'} className={chip(order === 'n')} onClick={() => setOrder('n')}>
               По числу n
             </button>
@@ -97,12 +114,12 @@ export function StructureLab() {
               По энергии заполнения
             </button>
           </div>
-          <div className="min-h-0 flex-1">
+          <div className="min-h-64 flex-1">
             <StructureBoxes fills={fills} order={order} />
           </div>
         </div>
       </div>
-      <div className="border-t border-border bg-card px-5 py-4">
+      <div className="shrink-0 border-t border-border bg-card px-5 py-3">
         <div className="flex items-center gap-3">
           <button type="button" className="h-11 w-11 shrink-0 border border-border text-lg hover:bg-muted" aria-label="Предыдущий элемент" onClick={() => choose(z - 1)}>
             −
@@ -128,17 +145,6 @@ export function StructureLab() {
             +
           </button>
         </div>
-        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
-          <p className="font-sans text-3xl text-primary">
-            {element?.symbol}
-            <sup className="text-base">{element?.z}</sup> <span className="text-2xl text-foreground">{element?.name}</span>
-          </p>
-          <p className="text-sm text-muted-foreground">Z = {z}</p>
-        </div>
-        <p className="mt-1 font-mono text-sm break-all" aria-label="Электронная формула">
-          {parts.core.map((item) => piece(item.id, item.electrons)).join('')}
-          <span className="text-secondary">{parts.valence.map((item) => piece(item.id, item.electrons)).join('')}</span>
-        </p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <div className="w-72">
             <ElementSelect z={z} onChange={choose} label="Поиск" />
@@ -159,13 +165,10 @@ export function StructureLab() {
           {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
         </div>
         {tableOpen ? (
-          <div className="mt-4 max-h-80 overflow-auto">
+          <div className="mt-4 max-h-64 overflow-auto">
             <PeriodicTable selected={z} onSelect={choose} />
           </div>
         ) : null}
-        <p className="mt-2 text-xs text-muted-foreground">
-          Синим выделен хвост после остова благородного газа. У {element?.symbol} это {formatConfig(parts.valence) || 'вся внешняя оболочка'}.
-        </p>
       </div>
     </section>
   )
@@ -173,4 +176,8 @@ export function StructureLab() {
 
 function chip(active: boolean) {
   return `h-9 border px-3 text-sm ${active ? 'border-primary bg-primary text-on-primary' : 'border-border hover:bg-muted'}`
+}
+
+function darkChip(active: boolean) {
+  return `h-9 border px-3 text-sm ${active ? 'border-white bg-white text-primary' : 'border-white/40 text-slate-100 hover:bg-white/10'}`
 }

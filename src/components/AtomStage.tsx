@@ -18,7 +18,7 @@ export function AtomStage({
   const cy = 318
 
   return (
-    <svg viewBox="0 0 640 640" className="h-full w-full" role="img" aria-label="Схема ядра и оболочек Бора. Нарисован каждый нуклон и каждый электрон.">
+    <svg viewBox="0 0 640 640" className="h-full w-full bg-viewport" role="img" aria-label="Схема ядра и оболочек Бора. Нарисован каждый нуклон и каждый электрон.">
       <rect width="640" height="640" fill="#071422" />
       <text x="16" y="28" fill="#e2e8f0" fontSize="13" fontFamily="Roboto Mono, monospace">
         Модель Бора: кольца — ёмкости 2n², не траектории

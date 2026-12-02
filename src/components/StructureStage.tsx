@@ -45,7 +45,7 @@ export function StructureStage({
   const cy = 320
 
   return (
-    <svg viewBox="0 0 640 640" className="h-full w-full" role="img" aria-label="Электроны по главному квантовому числу. Кольца не являются орбитами.">
+    <svg viewBox="0 0 640 640" className="h-full w-full bg-viewport" role="img" aria-label="Электроны по главному квантовому числу. Кольца не являются орбитами.">
       <rect width="640" height="640" fill="#071422" />
       {shells.map((n) => {
         const radius = 48 + (n / maxN) * 250

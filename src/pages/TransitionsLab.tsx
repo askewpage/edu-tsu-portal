@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EnergyDiagram, SpectrumBar } from '../components/EnergyDiagram'
+import { LabFlow } from '../components/StudyFlow'
 import { Kicker, NumberField } from '../components/ui'
 import { bandOf, hydrogenicTransition, spectralLines, wavelengthColor } from '../physics/hydrogen'
 import { elementOf } from '../data/elements'
@@ -30,12 +31,14 @@ export function TransitionsLab() {
   }
 
   return (
-    <section className="grid min-h-full grid-cols-1 xl:h-full xl:min-h-0 xl:grid-cols-[360px_minmax(0,1fr)]">
+    <section className="flex min-h-full flex-col xl:h-full xl:min-h-0 xl:overflow-hidden">
+      <LabFlow labPath="/lab/transitions" />
+      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)]">
       <div className="min-h-0 overflow-auto border-border px-6 py-6 xl:border-r">
         <Kicker>Переходы</Kicker>
         <h1 className="mt-2 font-sans text-3xl text-primary">Фотон между уровнями</h1>
         <p className="mt-3">
-          Считается один электрон у ядра с зарядом Z. Энергия берётся из формулы Ридберга с приведённой массой. Тонкая структура по j не включена.
+          Считается один электрон у ядра с зарядом Z. Энергия берётся из формулы Ридберга с приведённой массой. Тонкая структура по j не включена. Янтарная стрелка вверх — поглощение, зелёная вниз — испускание. Клик по подписи уровня ставит то число, которое выбрано кнопкой ниже.
         </p>
         <div className="mt-4">
           <NumberField label="Заряд ядра Z" value={z} min={1} max={8} onChange={setZ} />
@@ -92,19 +95,19 @@ export function TransitionsLab() {
           </div>
         ) : null}
       </div>
-      <div className="flex min-h-[640px] flex-col xl:min-h-0">
-        <p className="border-b border-border px-4 py-2 text-sm text-muted-foreground">
-          Янтарная стрелка вверх — поглощение, зелёная вниз — испускание. Клик по подписи уровня ставит то число, которое выбрано кнопкой слева.
-        </p>
-        <div className="min-h-[420px] flex-1">
-          <EnergyDiagram z={z} nInitial={nInitial} nFinal={nFinal} onPick={pick} />
+      <div className="flex min-h-[520px] flex-col bg-viewport xl:min-h-0">
+        <div className="relative min-h-0 flex-1">
+          <div className="absolute inset-0">
+            <EnergyDiagram z={z} nInitial={nInitial} nFinal={nFinal} onPick={pick} />
+          </div>
         </div>
-        <div className="border-t border-border bg-card px-4 py-2">
-          <p className="text-sm text-muted-foreground">
-            На шкале — линии серии с нижним уровнем n = {Math.min(nInitial, nFinal)}, до верхнего n = 8. Шкала подстраивается под длины волн, в том числе инфракрасные.
+        <div className="shrink-0 border-t border-white/10 px-3 py-2">
+          <p className="text-xs text-slate-300">
+            Линии серии с нижним уровнем n = {Math.min(nInitial, nFinal)}, до верхнего n = 8. Шкала подстраивается под длины волн, в том числе инфракрасные.
           </p>
-          <SpectrumBar lines={spectralLines(Math.min(nInitial, nFinal), z, 8)} activeNm={transition?.wavelengthNm} />
+          <SpectrumBar lines={spectralLines(Math.min(nInitial, nFinal), z, 8)} activeNm={transition?.wavelengthNm} onDark />
         </div>
+      </div>
       </div>
     </section>
   )

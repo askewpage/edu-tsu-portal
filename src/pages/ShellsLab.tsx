@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AtomStage } from '../components/AtomStage'
+import { LabFlow } from '../components/StudyFlow'
 import { ElementSelect, Kicker, NumberField } from '../components/ui'
 import { elementOf } from '../data/elements'
-import { bohrShells, configuration, formatConfig, principalShells, shorthand, slaterShielding, type PrincipalShell } from '../physics/electrons'
+import { SUBSHELLS, bohrShells, configuration, formatConfig, principalShells, shorthand, slaterShielding, type PrincipalShell, type Subshell } from '../physics/electrons'
 import { schematicMassNumber } from '../physics/nucleus'
+import { hundBoxes, splitCore } from '../physics/structure'
 import { useProgress } from '../progress/ProgressContext'
 
 export function ShellsLab() {
@@ -18,16 +21,16 @@ export function ShellsLab() {
   }, [openLab])
 
   return (
-    <section className="grid min-h-full grid-cols-1 xl:h-full xl:min-h-0 xl:grid-cols-[340px_minmax(0,1fr)]">
+    <section className="flex min-h-full flex-col xl:h-full xl:min-h-0 xl:overflow-hidden">
+      <LabFlow labPath="/lab/shells" />
+      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)]">
       <div className="min-h-0 overflow-auto border-border px-6 py-6 xl:border-r">
         <Kicker>Оболочки</Kicker>
         <h1 className="mt-2 font-sans text-3xl text-primary">Два разных счёта</h1>
-        <p className="mt-3">
-          Рисунок — модель Бора: электроны разложены по кольцам ёмкости 2n². Подпись под ним — конфигурация с реальными подоболочками. Это не две половины одного рисунка.
-        </p>
         <p className="mt-3 text-sm text-muted-foreground">
-          Лаборатория открывается на скандии. У него кольцо M в модели Бора держит 11 электронов, а конфигурация [Ar] 4s² 3d¹ кладёт на n = 3 девять электронов и на n = 4 два.
+          Карточка — запись химика. Рисунок справа — кольца Бора по 2n². У скандия они расходятся: Бор кладёт на M одиннадцать электронов, конфигурация [Ar] 4s² 3d¹ — девять на n = 3 и два на n = 4.
         </p>
+        <ChemistPlate z={z} electrons={electrons} />
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" className="h-9 border border-border px-3 text-sm hover:bg-muted" onClick={() => { setZ(21); setElectrons(21) }}>
             Скандий: счёты расходятся
@@ -61,11 +64,13 @@ export function ShellsLab() {
             <p className="mt-2 text-xs text-muted-foreground">Число электронов первого атома на второй не переносится.</p>
           </div>
         ) : null}
+        {compare ? <ChemistPlate z={z2} electrons={z2} compared /> : null}
         <Shielding z={z} electrons={electrons} orbital={orbital} onOrbital={setOrbital} />
       </div>
-      <div className={`grid min-h-[520px] xl:min-h-0 ${compare ? 'xl:grid-cols-2' : 'grid-cols-1'}`}>
-        <ShellColumn z={z} electrons={electrons} />
-        {compare ? <ShellColumn z={z2} electrons={z2} /> : null}
+      <div className={`grid min-h-[520px] bg-viewport xl:min-h-0 ${compare ? 'xl:grid-cols-2' : 'grid-cols-1'}`}>
+        <StagePane z={z} electrons={electrons} />
+        {compare ? <StagePane z={z2} electrons={z2} /> : null}
+      </div>
       </div>
     </section>
   )
@@ -87,41 +92,100 @@ function countsDiffer(bohr: PrincipalShell[], principal: PrincipalShell[]): bool
   return principal.some((shell) => !bohr.some((item) => item.n === shell.n && item.count === shell.count))
 }
 
-function ShellColumn({ z, electrons }: { z: number; electrons: number }) {
+function StagePane({ z, electrons }: { z: number; electrons: number }) {
   const element = elementOf(z)
-  const config = configuration(z, electrons)
-  const bohr = bohrShells(electrons)
-  const principal = principalShells(config.fills)
-  const differ = countsDiffer(bohr, principal)
   const schematic = element ? schematicMassNumber(element.z, element.mass, element.massKind) : null
   const neutrons = schematic && element ? Math.max(0, schematic.massNumber - element.z) : z
   return (
-    <div className="grid min-h-0 grid-rows-[minmax(280px,1fr)_auto] border-border xl:border-l">
-      <AtomStage protons={z} neutrons={neutrons} electrons={electrons} />
-      <div className="bg-card px-4 py-3 text-sm">
-        <p className="font-sans text-lg">{element ? element.name : '—'}</p>
-        <div className="mt-2 grid gap-3 md:grid-cols-2">
-          <div>
-            <p className="text-xs tracking-[0.14em] text-muted-foreground uppercase">Счёт Бора, 2n² подряд</p>
-            <p>{bohr.map((shell) => `${shell.n}:${shell.count}/${shell.capacity}`).join(' · ')}</p>
-          </div>
-          <div>
-            <p className="text-xs tracking-[0.14em] text-muted-foreground uppercase">Счёт по конфигурации</p>
-            <p className="font-mono text-sm">{formatConfig(config.fills) || 'нет электронов'}</p>
-            <p className="text-muted-foreground">{shorthand(config.fills) ?? 'без благородного остова'}</p>
-            <p>По главному n: {principal.map((shell) => `${shell.n}:${shell.count}`).join(' · ') || '—'}</p>
-          </div>
-        </div>
-        <p className="mt-3">{shellCountMessage(differ, config.fills.some((fill) => fill.l >= 2 && fill.electrons > 0))}</p>
-        {config.overflow > 0 ? <p className="mt-2">Не поместилось электронов в оболочки до 7p: {config.overflow}.</p> : null}
-        {element && schematic ? (
-          <p className="mt-2 text-xs text-muted-foreground">
-            {schematic.source === 'abundant'
-              ? `Ядро на рисунке — наиболее распространённый изотоп, A = ${schematic.massNumber}, а не округление атомного веса ${element.mass}.`
-              : `Для Z = ${element.z} в справочнике нет наиболее распространённого изотопа. На рисунке A = ${schematic.massNumber} из указанной массы. Это не прогноз устойчивости.`}
-          </p>
-        ) : null}
+    <div className="relative min-h-[420px] border-white/10 xl:border-l">
+      <div className="absolute inset-0">
+        <AtomStage protons={z} neutrons={neutrons} electrons={electrons} />
       </div>
+    </div>
+  )
+}
+
+function ChemistPlate({ z, electrons, compared = false }: { z: number; electrons: number; compared?: boolean }) {
+  const element = elementOf(z)
+  const config = configuration(z, electrons)
+  const parts = splitCore(config.fills)
+  const bohr = bohrShells(electrons)
+  const principal = principalShells(config.fills)
+  const differ = countsDiffer(bohr, principal)
+  const short = shorthand(config.fills)
+  const schematic = element ? schematicMassNumber(element.z, element.mass, element.massKind) : null
+  return (
+    <div className="mt-5 border border-border bg-card p-3">
+      <div className="flex items-end justify-between gap-3">
+        <p className="font-sans text-4xl leading-none text-primary">{element?.symbol ?? '—'}</p>
+        <p className="text-right text-sm">
+          {compared ? 'Второй, нейтральный' : 'Этот атом'}
+          <span className="mt-1 block text-foreground">{element?.name ?? 'не элемент'}</span>
+        </p>
+      </div>
+      <p className="mt-3 font-mono text-sm leading-6">{short ?? (formatConfig(config.fills) || 'нет электронов')}</p>
+      <ValenceBoxes valence={parts.valence} />
+      <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <p className="tracking-[0.14em] text-muted-foreground uppercase">Бор, 2n²</p>
+          {bohr.map((shell) => (
+            <p key={shell.n} className="font-mono">
+              n={shell.n} {shell.count}/{shell.capacity}
+            </p>
+          ))}
+        </div>
+        <div>
+          <p className="tracking-[0.14em] text-muted-foreground uppercase">По конфигурации</p>
+          {principal.length === 0 ? <p className="font-mono">нет электронов</p> : null}
+          {principal.map((shell) => (
+            <p key={shell.n} className="font-mono">
+              n={shell.n} {shell.count}
+            </p>
+          ))}
+        </div>
+      </div>
+      <p className="mt-3 text-sm">{shellCountMessage(differ, config.fills.some((fill) => fill.l >= 2 && fill.electrons > 0))}</p>
+      {config.overflow > 0 ? <p className="mt-2 text-sm">Не поместилось электронов в оболочки до 7p: {config.overflow}.</p> : null}
+      {element && schematic ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {schematic.source === 'abundant'
+            ? `Ядро на рисунке — наиболее распространённый изотоп, A = ${schematic.massNumber}, а не округление атомного веса ${element.mass}.`
+            : `Для Z = ${element.z} в справочнике нет наиболее распространённого изотопа. На рисунке A = ${schematic.massNumber} из указанной массы. Это не прогноз устойчивости.`}
+        </p>
+      ) : null}
+      {element ? (
+        <p className="mt-2 text-sm">
+          <Link to={`/lab/structure?e=${element.z}`} className="text-primary">
+            Все ячейки {element.symbol} в лаборатории строения
+          </Link>
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+function ValenceBoxes({ valence }: { valence: Subshell[] }) {
+  const shown = valence.filter((item) => item.electrons > 0)
+  if (shown.length === 0) return null
+  return (
+    <div className="mt-3 flex flex-wrap gap-3" aria-label="Валентные ячейки по правилу Хунда">
+      {shown.map((sub) => {
+        const capacity = SUBSHELLS.find((item) => item.id === sub.id)?.capacity ?? sub.electrons
+        const boxes = hundBoxes(sub.electrons, capacity)
+        return (
+          <div key={sub.id}>
+            <p className="font-mono text-xs text-secondary">{sub.id}</p>
+            <div className="mt-1 flex gap-1">
+              {boxes.map((box, index) => (
+                <span key={index} className="flex h-8 w-6 flex-col items-center justify-center border border-primary text-xs leading-none">
+                  {box.up ? <span>↑</span> : null}
+                  {box.down ? <span>↓</span> : null}
+                </span>
+              ))}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

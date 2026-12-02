@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AtomStage } from '../components/AtomStage'
-import { Kicker, NumberField, Readout } from '../components/ui'
+import { NuclidePlate } from '../components/NuclidePlate'
+import { LabFlow } from '../components/StudyFlow'
+import { Kicker, NumberField } from '../components/ui'
 import { categoryLabel, elementOf } from '../data/elements'
 import { configuration, formatConfig, shorthand } from '../physics/electrons'
-import { chargeLabel, ionicCharge, isotopeNote, massNumber, nuclideNotation, restEnergyMev, weizsaecker } from '../physics/nucleus'
+import { ionicCharge, isotopeNote, massNumber, restEnergyMev, weizsaecker } from '../physics/nucleus'
 import { useProgress } from '../progress/ProgressContext'
 
 function bindingNote(binding: { bindingMev: number; perNucleon: number } | null, mass: number): string {
@@ -36,8 +39,12 @@ export function BuilderLab() {
   const config = configuration(protons, electrons)
   const binding = weizsaecker(protons, neutrons)
 
+  const short = shorthand(config.fills)
+
   return (
-    <section className="grid min-h-full grid-cols-1 xl:h-full xl:min-h-0 xl:grid-cols-[380px_minmax(0,1fr)]">
+    <section className="flex min-h-full flex-col xl:h-full xl:min-h-0 xl:overflow-hidden">
+      <LabFlow labPath="/lab/builder" />
+      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)]">
       <div className="min-h-0 overflow-auto border-border px-6 py-6 xl:border-r">
         <Kicker>Конструктор атома</Kicker>
         <h1 className="mt-2 font-sans text-3xl text-primary">Соберите нуклид</h1>
@@ -65,23 +72,18 @@ export function BuilderLab() {
           <NumberField label="Нейтроны N" value={neutrons} min={0} max={176} onChange={setNeutrons} />
           <NumberField label="Электроны" value={electrons} min={0} max={140} onChange={setElectrons} />
         </div>
-        <div className="mt-6">
-          <Readout label="Элемент" value={element ? `${element.name} (${element.symbol})` : 'не элемент'} note={element ? categoryLabel[element.category] : 'нужен хотя бы один протон'} />
-          <Readout label="Массовое число A" value={mass} />
-          <Readout label="Заряд" value={`${charge > 0 ? '+' : ''}${charge}`} note={chargeLabel(charge)} />
-          <Readout label="Обозначение" value={element ? nuclideNotation(element.symbol, protons, neutrons, electrons) : '—'} />
-          <Readout
-            label={element?.massKind === 'weight' ? 'Атомный вес элемента' : 'Массовое число в таблице'}
-            value={element ? element.mass : '—'}
-            note={element?.massKind === 'weight' ? 'среднее по природной смеси, не масса этого нуклида' : 'у элемента нет стандартного атомного веса'}
-          />
-          <Readout label="Сумма масс покоя" value={`${restEnergyMev(protons, neutrons, electrons).toFixed(1)} МэВ`} note="без дефекта масс" />
-          <Readout
-            label="Оценка B/A"
-            value={binding ? `${binding.perNucleon.toFixed(2)} МэВ` : '—'}
-            note={bindingNote(binding, mass)}
-          />
-        </div>
+        <NuclidePlate
+          symbol={element?.symbol ?? null}
+          name={element?.name ?? 'не элемент'}
+          category={element ? categoryLabel[element.category] : 'нужен хотя бы один протон'}
+          z={protons}
+          massNumber={mass}
+          charge={charge}
+          atomicWeight={element ? String(element.mass) : null}
+          weightIsMixture={element?.massKind === 'weight'}
+          restMev={restEnergyMev(protons, neutrons, electrons)}
+          binding={binding ? `Оценка B/A ≈ ${binding.perNucleon.toFixed(2)} МэВ. ${bindingNote(binding, mass)}` : bindingNote(binding, mass)}
+        />
         <p className="mt-4 text-sm">{isotopeNote(protons, neutrons)}</p>
         <p className="mt-3 text-sm">
           {protons < 1
@@ -92,13 +94,23 @@ export function BuilderLab() {
                 ? `Электронов меньше, чем протонов, на ${charge}: это катион. A = ${mass} при этом задаёт изотоп, а не заряд.`
                 : `Электронов больше, чем протонов, на ${-charge}: это анион. A = ${mass} задаёт изотоп, а не заряд.`}
         </p>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Конфигурация: {config.fills.length ? formatConfig(config.fills) : 'электронов нет'}. {shorthand(config.fills) ?? ''}
-          {config.overflow > 0 ? ` Ещё ${config.overflow} электронов не помещаются в оболочку до 7p.` : ''}
+        <p className="mt-3 font-mono text-sm">
+          {config.fills.length ? (short ?? formatConfig(config.fills)) : 'электронов нет'}
+          {config.overflow > 0 ? ` · ещё ${config.overflow} вне 7p` : ''}
         </p>
+        {element ? (
+          <p className="mt-2 text-sm">
+            <Link to={`/lab/structure?e=${element.z}`} className="text-primary">
+              Нейтральный {element.symbol}: формула и ячейки
+            </Link>
+          </p>
+        ) : null}
       </div>
-      <div className="min-h-[520px] bg-viewport xl:min-h-0">
-        <AtomStage protons={protons} neutrons={neutrons} electrons={electrons} />
+      <div className="relative min-h-[520px] bg-viewport xl:min-h-0">
+        <div className="absolute inset-0">
+          <AtomStage protons={protons} neutrons={neutrons} electrons={electrons} />
+        </div>
+      </div>
       </div>
     </section>
   )

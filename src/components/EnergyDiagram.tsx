@@ -45,7 +45,7 @@ export function EnergyDiagram({
   const direction = nInitial === nFinal ? 'Уровни совпадают, стрелки нет.' : nFinal > nInitial ? 'Янтарная стрелка вверх — поглощение.' : 'Зелёная стрелка вниз — испускание.'
 
   return (
-    <svg viewBox="0 0 520 360" className="h-full w-full" role="img" aria-label={`Энергетические уровни от n = 1 до n = ${maxN}. ${direction}`}>
+    <svg viewBox="0 0 520 360" className="h-full w-full bg-viewport" role="img" aria-label={`Энергетические уровни от n = 1 до n = ${maxN}. ${direction}`}>
       <rect width="520" height="360" fill="#071422" />
       <line x1="86" y1={yOf(0)} x2="300" y2={yOf(0)} stroke="#94a3b8" strokeDasharray="3 4" />
       <line x1="300" y1={yOf(0)} x2="318" y2={labels[zeroIndex]} stroke="#64748b" />
@@ -94,10 +94,10 @@ function Arrow({ from, to, up }: { from: number; to: number; up: boolean }) {
   )
 }
 
-export function SpectrumBar({ lines, activeNm }: { lines: Transition[]; activeNm?: number }) {
+export function SpectrumBar({ lines, activeNm, onDark = false }: { lines: Transition[]; activeNm?: number; onDark?: boolean }) {
   const finite = lines.filter((line) => Number.isFinite(line.wavelengthNm) && line.wavelengthNm > 0)
   if (finite.length === 0) {
-    return <p className="px-2 py-3 text-sm text-muted-foreground">Фотона нет: выбранные уровни совпадают.</p>
+    return <p className={`px-2 py-3 text-sm ${onDark ? 'text-slate-300' : 'text-muted-foreground'}`}>Фотона нет: выбранные уровни совпадают.</p>
   }
   const lo = Math.min(...finite.map((line) => line.wavelengthNm))
   const hi = Math.max(...finite.map((line) => line.wavelengthNm))
@@ -139,20 +139,20 @@ export function SpectrumBar({ lines, activeNm }: { lines: Transition[]; activeNm
           <g key={`${line.lower}-${line.upper}`}>
             <line x1={x} y1={active ? 18 : 26} x2={x} y2="54" stroke={color.visible ? color.hex : '#94a3b8'} strokeWidth={active ? 3 : 1.5} />
             {row >= 0 ? (
-              <text x={x} y={row === 0 ? 72 : 88} textAnchor="middle" fill={active ? '#0f172a' : '#334155'} fontSize="11" fontFamily="Roboto Mono, monospace">
+              <text x={x} y={row === 0 ? 72 : 88} textAnchor="middle" fill={active ? (onDark ? '#f8fafc' : '#0f172a') : onDark ? '#cbd5e1' : '#334155'} fontSize="11" fontFamily="Roboto Mono, monospace">
                 {line.upper}→{line.lower}
               </text>
             ) : null}
           </g>
         )
       })}
-      <text x="36" y="110" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
+      <text x="36" y="110" fill={onDark ? '#94a3b8' : '#475569'} fontSize="11" fontFamily="Roboto Mono, monospace">
         {min >= 100 ? min.toFixed(0) : min.toFixed(1)} нм
       </text>
-      <text x="360" y="110" textAnchor="middle" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
+      <text x="360" y="110" textAnchor="middle" fill={onDark ? '#94a3b8' : '#475569'} fontSize="11" fontFamily="Roboto Mono, monospace">
         {showVisible ? 'светлая полоса — видимый свет 380–750' : 'все линии вне видимого окна'}
       </text>
-      <text x="676" y="110" textAnchor="end" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
+      <text x="676" y="110" textAnchor="end" fill={onDark ? '#94a3b8' : '#475569'} fontSize="11" fontFamily="Roboto Mono, monospace">
         {max >= 100 ? max.toFixed(0) : max.toFixed(1)} нм
       </text>
     </svg>

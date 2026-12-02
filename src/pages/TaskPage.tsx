@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AtomStage } from '../components/AtomStage'
+import { StudyFlow } from '../components/StudyFlow'
 import { Button, Kicker, NumberField } from '../components/ui'
+import { topicById } from '../data/topics'
 import { taskById, type Task } from '../data/tasks'
 import { gradeBuild, gradeConfig, gradeFill, gradeIdentify, gradeLevels, gradeQuantum, gradeSlater, gradeSymbol, gradeTransition, type Grade } from '../physics/grade'
 import type { BoxState } from '../physics/orbitals'
@@ -35,7 +37,10 @@ function Workbench({ task }: { task: Task }) {
     requestAnimationFrame(() => alertRef.current?.focus())
   }
 
+  const topic = topicById(task.topic)
   return (
+    <div>
+    {topic ? <StudyFlow topic={topic} here="task" /> : null}
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-10 px-5 py-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:px-8">
       <div>
         <Kicker>
@@ -58,10 +63,10 @@ function Workbench({ task }: { task: Task }) {
         <Link to="/practice" className="mt-4 inline-block text-primary">
           Все задания
         </Link>
-        <Link to={`/topic/${task.topic}`} className="mt-2 block text-primary">
-          Тема, к которой относится задача
-        </Link>
+        <p className="mt-4">Ответ закрывает тему. Полоса сверху ведёт к следующей.</p>
       </aside>
+    </div>
+    {topic && grade?.ok ? <StudyFlow topic={topic} here="task" /> : null}
     </div>
   )
 }
