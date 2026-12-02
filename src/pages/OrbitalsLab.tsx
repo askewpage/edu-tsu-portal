@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { RadialPlot } from '../components/RadialPlot'
 import { Kicker } from '../components/ui'
 import { OrbitalView } from '../components/OrbitalView'
 import { ORBITAL_CATALOG, mostProbableRadius, sampleOrbital } from '../physics/orbitals'
@@ -8,8 +9,9 @@ export function OrbitalsLab() {
   const { openLab } = useProgress()
   const [id, setId] = useState('2pz')
   const [nuclearZ, setNuclearZ] = useState(1)
+  const [fraction, setFraction] = useState(0.12)
   const spec = ORBITAL_CATALOG.find((item) => item.id === id) ?? ORBITAL_CATALOG[0]
-  const points = useMemo(() => sampleOrbital(spec.id, 6500, nuclearZ), [spec.id, nuclearZ])
+  const points = useMemo(() => sampleOrbital(spec.id, 6500, nuclearZ, fraction), [spec.id, nuclearZ, fraction])
   const radius = mostProbableRadius(spec.n, spec.l, nuclearZ)
   useEffect(() => {
     openLab('orbitals')
@@ -21,7 +23,7 @@ export function OrbitalsLab() {
         <Kicker>Лаборатория орбиталей</Kicker>
         <h1 className="mt-2 font-sans text-3xl text-primary">Плотность, не траектория</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Показана область, где |ψ|² не ниже 12% своего максимума. Цвет — знак действительной ψ. Ядро — метка, не в масштабе.
+          Облако — область, где |ψ|² не ниже выбранной доли максимума. Под ним радиальная плотность r²R²: по ней находят наиболее вероятный радиус. Цвет облака — знак действительной ψ.
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {ORBITAL_CATALOG.map((orbital) => (
@@ -40,6 +42,18 @@ export function OrbitalsLab() {
           Заряд ядра Z = {nuclearZ}
         </label>
         <input id="nuclear-z" className="mt-2 w-full accent-primary" type="range" min={1} max={8} value={nuclearZ} onChange={(event) => setNuclearZ(Number(event.target.value))} />
+        <label className="mt-4 block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="isovalue">
+          Порог |ψ|² = {Math.round(fraction * 100)}% максимума
+        </label>
+        <input
+          id="isovalue"
+          className="mt-2 w-full accent-primary"
+          type="range"
+          min={2}
+          max={45}
+          value={Math.round(fraction * 100)}
+          onChange={(event) => setFraction(Number(event.target.value) / 100)}
+        />
         <p className="mt-4 text-sm">{spec.note}</p>
         <p className="mt-3 text-sm">
           Наиболее вероятный радиус по r²R²: {radius.toFixed(2)} a₀. При Z = 1 у 1s он равен 1 a₀, а среднее расстояние ⟨r⟩ — 1,5 a₀.
@@ -52,8 +66,16 @@ export function OrbitalsLab() {
           <li>Янтарный — отрицательная доля ψ</li>
         </ul>
       </div>
-      <div className="relative min-h-0 overflow-hidden bg-viewport">
-        <OrbitalView points={points} n={spec.n} />
+      <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_190px]">
+        <div className="relative min-h-0 overflow-hidden bg-viewport">
+          <OrbitalView points={points} n={spec.n} />
+          {points.length === 0 ? (
+            <p className="absolute bottom-4 left-4 text-sm text-slate-300">При таком пороге облако пустое. Снизьте долю.</p>
+          ) : null}
+        </div>
+        <div className="min-h-0 border-t border-border">
+          <RadialPlot n={spec.n} l={spec.l} nuclearZ={nuclearZ} />
+        </div>
       </div>
     </section>
   )

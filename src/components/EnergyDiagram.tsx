@@ -1,5 +1,26 @@
 import { levelEnergyEv, wavelengthColor, type Transition } from '../physics/hydrogen'
 
+function spreadLabels(ys: number[], gap: number, min: number, max: number): number[] {
+  const order = ys.map((y, index) => ({ y, index })).sort((a, b) => a.y - b.y)
+  const placed = order.map((item) => item.y)
+  for (let index = 1; index < placed.length; index += 1) {
+    if (placed[index] < placed[index - 1] + gap) placed[index] = placed[index - 1] + gap
+  }
+  if (placed[placed.length - 1] > max) {
+    const shift = placed[placed.length - 1] - max
+    for (let index = 0; index < placed.length; index += 1) placed[index] -= shift
+  }
+  if (placed[0] < min) {
+    const shift = min - placed[0]
+    for (let index = 0; index < placed.length; index += 1) placed[index] += shift
+  }
+  const result = new Array<number>(ys.length)
+  order.forEach((item, index) => {
+    result[item.index] = placed[index]
+  })
+  return result
+}
+
 export function EnergyDiagram({
   z,
   nInitial,
@@ -16,57 +37,54 @@ export function EnergyDiagram({
     return { n, energy: levelEnergyEv(n, z) }
   })
   const lowest = levels[0]?.energy ?? -14
-  const yOf = (energy: number) => 300 - ((energy - lowest) / (0 - lowest)) * 250
+  const yOf = (energy: number) => 318 - ((energy - lowest) / (0 - lowest)) * 270
+  const marks = [...levels.map((level) => yOf(level.energy)), yOf(0)]
+  const labels = spreadLabels(marks, 16, 28, 328)
 
   return (
-    <svg viewBox="0 0 420 340" className="h-full w-full" role="img" aria-label="Энергетические уровни водородоподобного иона">
-      <rect width="420" height="340" fill="#071422" />
-      <line x1="70" y1={yOf(0)} x2="360" y2={yOf(0)} stroke="#94a3b8" strokeDasharray="3 4" />
-      <text x="366" y={yOf(0) + 4} fill="#cbd5e1" fontSize="11" fontFamily="Roboto Mono, monospace">
-        0
+    <svg viewBox="0 0 520 360" className="h-full w-full" role="img" aria-label="Энергетические уровни водородоподобного иона">
+      <rect width="520" height="360" fill="#071422" />
+      <line x1="86" y1={yOf(0)} x2="300" y2={yOf(0)} stroke="#94a3b8" strokeDasharray="3 4" />
+      <line x1="300" y1={yOf(0)} x2="318" y2={labels[7]} stroke="#64748b" />
+      <text x="324" y={labels[7] + 4} fill="#cbd5e1" fontSize="12" fontFamily="Roboto Mono, monospace">
+        E = 0
       </text>
-      {levels.map((level) => {
+      {levels.map((level, index) => {
         const y = yOf(level.energy)
+        const labelY = labels[index]
         const active = level.n === nInitial || level.n === nFinal
         return (
           <g key={level.n}>
-            <line x1="78" y1={y} x2="300" y2={y} stroke={active ? '#7aa2ff' : '#cbd5e1'} strokeWidth={active ? 3 : 1.5} />
-            <text x="24" y={y + 4} fill="#e2e8f0" fontSize="13" fontFamily="Roboto Mono, monospace">
-              n={level.n}
-            </text>
-            <text x="308" y={y + 4} fill="#94a3b8" fontSize="11" fontFamily="Roboto Mono, monospace">
-              {level.energy.toFixed(2)} эВ
-            </text>
-            <rect x="78" y={y - 10} width="222" height="20" fill="transparent" />
+            <line x1="86" y1={y} x2="300" y2={y} stroke={active ? '#7aa2ff' : '#cbd5e1'} strokeWidth={active ? 3 : 1.5} />
+            <line x1="300" y1={y} x2="318" y2={labelY} stroke="#64748b" />
+            <foreignObject x="320" y={labelY - 9} width="190" height="18">
+              <button
+                type="button"
+                className="h-[18px] w-full cursor-pointer bg-transparent text-left font-mono text-[12px] leading-[18px] text-[#e2e8f0]"
+                aria-label={`Уровень n = ${level.n}, энергия ${level.energy.toFixed(2)} электронвольт`}
+                onClick={() => onPick(level.n)}
+              >
+                n={level.n} {level.energy.toFixed(2)} эВ
+              </button>
+            </foreignObject>
           </g>
         )
       })}
       {nInitial !== nFinal ? (
         <Arrow from={yOf(levelEnergyEv(nInitial, z))} to={yOf(levelEnergyEv(nFinal, z))} up={nFinal > nInitial} />
       ) : null}
-      {levels.map((level) => (
-        <foreignObject key={`hit-${level.n}`} x="70" y={yOf(level.energy) - 12} width="240" height="24">
-          <button
-            type="button"
-            className="h-6 w-full cursor-pointer bg-transparent text-left text-[11px] text-transparent"
-            aria-label={`Уровень n = ${level.n}, энергия ${level.energy.toFixed(2)} электронвольт`}
-            onClick={() => onPick(level.n)}
-          >
-            n={level.n}
-          </button>
-        </foreignObject>
-      ))}
     </svg>
   )
 }
 
 function Arrow({ from, to, up }: { from: number; to: number; up: boolean }) {
+  const tip = up ? to : to
   return (
     <g>
-      <line x1="188" y1={from} x2="188" y2={to} stroke={up ? '#d97706' : '#34d399'} strokeWidth="2" />
+      <line x1="190" y1={from} x2="190" y2={to} stroke={up ? '#d97706' : '#34d399'} strokeWidth="2" />
       <polygon
-        points={up ? '188,0 182,10 194,10' : '188,10 182,0 194,0'}
-        transform={`translate(0 ${up ? to : to - 10})`}
+        points={up ? '190,0 184,10 196,10' : '190,10 184,0 196,0'}
+        transform={`translate(0 ${up ? tip : tip - 10})`}
         fill={up ? '#d97706' : '#34d399'}
       />
     </g>
@@ -76,44 +94,52 @@ function Arrow({ from, to, up }: { from: number; to: number; up: boolean }) {
 export function SpectrumBar({ lines, activeNm }: { lines: Transition[]; activeNm?: number }) {
   const min = 70
   const max = 900
-  const xOf = (nm: number) => 28 + ((nm - min) / (max - min)) * 520
-  let previousLabel = -100
+  const xOf = (nm: number) => 36 + ((nm - min) / (max - min)) * 640
+  const visible = lines.filter((line) => line.wavelengthNm >= min && line.wavelengthNm <= max)
+  const rows = new Array(visible.length).fill(0)
+  const lastX = [-80, -80]
+  visible.forEach((line, index) => {
+    const x = xOf(line.wavelengthNm)
+    const active = activeNm !== undefined && Math.abs(activeNm - line.wavelengthNm) < 0.2
+    if (active) {
+      rows[index] = Math.abs(x - lastX[1]) > Math.abs(x - lastX[0]) ? 1 : 0
+    } else if (x - lastX[0] >= 46) {
+      rows[index] = 0
+    } else if (x - lastX[1] >= 46) {
+      rows[index] = 1
+    } else {
+      rows[index] = -1
+    }
+    if (rows[index] >= 0) lastX[rows[index]] = x
+  })
+
   return (
-    <svg viewBox="0 0 580 92" className="w-full" role="img" aria-label="Шкала длин волн с линиями серии">
-      <rect x="28" y="28" width="520" height="18" fill="#0f172a" />
-      <rect x={xOf(380)} y="28" width={xOf(750) - xOf(380)} height="18" fill="#1e293b" />
-      {lines.map((line) => {
-        if (line.wavelengthNm < min || line.wavelengthNm > max) return null
+    <svg viewBox="0 0 720 118" className="w-full" role="img" aria-label="Шкала длин волн с линиями серии">
+      <rect x="36" y="34" width="640" height="16" fill="#0f172a" />
+      <rect x={xOf(380)} y="34" width={xOf(750) - xOf(380)} height="16" fill="#1e293b" />
+      {visible.map((line, index) => {
         const x = xOf(line.wavelengthNm)
         const color = wavelengthColor(line.wavelengthNm)
         const active = activeNm !== undefined && Math.abs(activeNm - line.wavelengthNm) < 0.2
-        const showLabel = active || x - previousLabel > 36
-        if (showLabel) previousLabel = x
+        const row = rows[index]
         return (
           <g key={`${line.lower}-${line.upper}`}>
-            <line
-              x1={x}
-              y1={active ? 16 : 22}
-              x2={x}
-              y2="52"
-              stroke={color.visible ? color.hex : '#94a3b8'}
-              strokeWidth={active ? 3 : 1.5}
-            />
-            {showLabel ? (
-              <text x={x} y="70" textAnchor="middle" fill="#334155" fontSize="10" fontFamily="Roboto Mono, monospace">
+            <line x1={x} y1={active ? 18 : 26} x2={x} y2="54" stroke={color.visible ? color.hex : '#94a3b8'} strokeWidth={active ? 3 : 1.5} />
+            {row >= 0 ? (
+              <text x={x} y={row === 0 ? 72 : 88} textAnchor="middle" fill={active ? '#0f172a' : '#334155'} fontSize="11" fontFamily="Roboto Mono, monospace">
                 {line.upper}→{line.lower}
               </text>
             ) : null}
           </g>
         )
       })}
-      <text x="28" y="88" fill="#475569" fontSize="10" fontFamily="Roboto Mono, monospace">
+      <text x="36" y="110" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
         70 нм
       </text>
-      <text x="250" y="88" fill="#475569" fontSize="10" fontFamily="Roboto Mono, monospace">
+      <text x="292" y="110" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
         видимый участок 380–750
       </text>
-      <text x="520" y="88" fill="#475569" fontSize="10" fontFamily="Roboto Mono, monospace">
+      <text x="620" y="110" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
         900 нм
       </text>
     </svg>

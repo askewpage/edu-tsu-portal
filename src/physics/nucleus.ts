@@ -85,6 +85,39 @@ export function weizsaecker(protons: number, neutrons: number): { bindingMev: nu
   return { bindingMev: binding, perNucleon: binding / a }
 }
 
+export type PackedNucleon = { x: number; y: number; radius: number; proton: boolean }
+
+/**
+ * Схематическая укладка жидкой капли: каждый нуклон — отдельный круг.
+ * Координаты не являются кристаллом ядра, но число протонов и нейтронов точное.
+ */
+export function packNucleons(protons: number, neutrons: number, maxRadius: number): PackedNucleon[] {
+  const protonCount = Math.max(0, Math.floor(protons))
+  const neutronCount = Math.max(0, Math.floor(neutrons))
+  const count = protonCount + neutronCount
+  if (count === 0 || maxRadius <= 0) return []
+  const kinds: boolean[] = []
+  let balance = 0
+  for (let index = 0; index < count; index += 1) {
+    balance += protonCount
+    if (balance >= count) {
+      kinds.push(true)
+      balance -= count
+    } else {
+      kinds.push(false)
+    }
+  }
+  const dot = Math.min(maxRadius * 0.16, Math.max(maxRadius * 0.04, (maxRadius * 1.15) / Math.sqrt(count)))
+  const reach = Math.max(0, maxRadius - dot)
+  const scale = count === 1 ? 0 : reach / Math.sqrt(count - 1)
+  const golden = Math.PI * (3 - Math.sqrt(5))
+  return kinds.map((proton, index) => {
+    const radius = scale * Math.sqrt(index)
+    const angle = index * golden
+    return { x: radius * Math.cos(angle), y: radius * Math.sin(angle), radius: dot, proton }
+  })
+}
+
 export function isotopeNote(protons: number, neutrons: number): string {
   const mass = massNumber(protons, neutrons)
   const abundant = ABUNDANT_MASS[protons]

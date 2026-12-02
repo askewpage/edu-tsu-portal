@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { configuration, formatConfig, sameConfiguration, slaterShielding } from './electrons'
 import { hydrogenicTransition, levelEnergyEv } from './hydrogen'
-import { gradeBoxes, mostProbableRadius, quantumRules, radialWave, sampleOrbital, waveValue } from './orbitals'
-import { ionicCharge, massNumber, weizsaecker } from './nucleus'
+import { gradeBoxes, mostProbableRadius, quantumRules, radialProfile, radialWave, sampleOrbital, waveValue } from './orbitals'
+import { ionicCharge, massNumber, packNucleons, weizsaecker } from './nucleus'
 import { gradeConfig, gradeTransition } from './grade'
 
 describe('ядро', () => {
@@ -10,6 +10,15 @@ describe('ядро', () => {
     expect(massNumber(11, 12)).toBe(23)
     expect(ionicCharge(11, 10)).toBe(1)
     expect(ionicCharge(17, 18)).toBe(-1)
+  })
+
+  it('рисует каждый нуклон внутри заданного радиуса', () => {
+    const packed = packNucleons(26, 52, 70)
+    expect(packed).toHaveLength(78)
+    expect(packed.filter((item) => item.proton)).toHaveLength(26)
+    for (const item of packed) {
+      expect(Math.hypot(item.x, item.y) + item.radius).toBeLessThanOrEqual(70.01)
+    }
   })
 
   it('даёт разумную энергию связи железа-56', () => {
@@ -74,6 +83,9 @@ describe('орбитали', () => {
   it('находит наиболее вероятные радиусы 1s и 2p', () => {
     expect(mostProbableRadius(1, 0)).toBeCloseTo(1, 1)
     expect(mostProbableRadius(2, 1)).toBeCloseTo(4, 1)
+    const peakOf = (n: number, l: number) => radialProfile(n, l, 1, 400).reduce((best, sample) => (sample.density > best.density ? sample : best))
+    expect(peakOf(1, 0).r).toBeCloseTo(1, 1)
+    expect(peakOf(2, 1).r).toBeCloseTo(4, 1)
   })
 
   it('собирает две доли 2pz', () => {

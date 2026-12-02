@@ -90,8 +90,8 @@ export function waveValue(id: string, n: number, l: number, x: number, y: number
 
 export type CloudPoint = { x: number; y: number; z: number; sign: 1 | -1 }
 
-/** Область, где |ψ|² не ниже 12% максимума. Это форма орбитали, не равномерный шар. */
-export function sampleOrbital(id: string, count = 7000, nuclearZ = 1): CloudPoint[] {
+/** Область, где |ψ|² не ниже доли fraction от максимума. Это форма орбитали, не равномерный шар. */
+export function sampleOrbital(id: string, count = 7000, nuclearZ = 1, fraction = 0.12): CloudPoint[] {
   const spec = ORBITAL_CATALOG.find((item) => item.id === id)
   if (!spec) return []
   const rMax = (spec.n * spec.n * 2.3) / nuclearZ + 0.6
@@ -114,11 +114,26 @@ export function sampleOrbital(id: string, count = 7000, nuclearZ = 1): CloudPoin
   }
   const selected: CloudPoint[] = []
   for (let index = 0; index < draft.length; index += 1) {
-    if (densities[index] >= maxDensity * 0.12) selected.push(draft[index])
+    if (densities[index] >= maxDensity * fraction) selected.push(draft[index])
   }
   if (selected.length <= count) return selected
   const step = selected.length / count
   return Array.from({ length: count }, (_, index) => selected[Math.floor(index * step)])
+}
+
+/** Нормированная радиальная плотность r²R². Максимум кривой равен 1. */
+export function radialProfile(n: number, l: number, nuclearZ = 1, steps = 180): { r: number; density: number }[] {
+  const rMax = (n * n * 8) / Math.max(nuclearZ, 1)
+  const raw: { r: number; density: number }[] = []
+  let peak = 0
+  for (let index = 0; index <= steps; index += 1) {
+    const r = (index / steps) * rMax
+    const radial = radialWave(n, l, r, nuclearZ)
+    const density = r * r * radial * radial
+    if (density > peak) peak = density
+    raw.push({ r, density })
+  }
+  return raw.map((sample) => ({ r: sample.r, density: peak > 0 ? sample.density / peak : 0 }))
 }
 
 /** Наиболее вероятный радиус по радиальной плотности r²R², в единицах a₀. */

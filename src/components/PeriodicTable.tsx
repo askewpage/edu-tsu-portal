@@ -53,9 +53,11 @@ function ElementCell({
       type="button"
       role="gridcell"
       aria-pressed={selected}
+      data-selected={selected ? 'true' : 'false'}
+      data-compared={compared ? 'true' : 'false'}
       aria-label={`${element.name}, Z ${element.z}, блок ${element.block}, ${categoryLabel[element.category]}`}
       onClick={() => onSelect(element.z)}
-      className={`flex h-12 flex-col items-center justify-center border text-center leading-none ${blockTint[element.block] ?? 'bg-card'} ${selected ? 'border-primary bg-primary text-on-primary' : 'border-border text-foreground'} ${compared && !selected ? 'border-accent' : ''}`}
+      className={`element-cell flex h-12 flex-col items-center justify-center border border-border text-center leading-none text-foreground ${selected ? '' : (blockTint[element.block] ?? 'bg-card')}`}
     >
       <span className="text-[9px] opacity-70">{element.z}</span>
       <span className="font-sans text-sm">{element.symbol}</span>
