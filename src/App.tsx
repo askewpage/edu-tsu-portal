@@ -8,6 +8,7 @@ import { PeriodicLab } from './pages/PeriodicLab'
 import { PracticePage } from './pages/PracticePage'
 import { RoutePage } from './pages/RoutePage'
 import { ShellsLab } from './pages/ShellsLab'
+import { StructureLab } from './pages/StructureLab'
 import { SourcesPage } from './pages/SourcesPage'
 import { TaskPage } from './pages/TaskPage'
 import { TopicPage } from './pages/TopicPage'
@@ -28,6 +29,7 @@ export function App() {
             <Route path="topic/:id" element={<TopicPage />} />
             <Route path="lab/builder" element={<BuilderLab />} />
             <Route path="lab/shells" element={<ShellsLab />} />
+            <Route path="lab/structure" element={<StructureLab />} />
             <Route
               path="lab/orbitals"
               element={
