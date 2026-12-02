@@ -118,6 +118,21 @@ export function packNucleons(protons: number, neutrons: number, maxRadius: numbe
   })
 }
 
+/**
+ * Массовое число для схемы ядра.
+ * Если известен наиболее распространённый изотоп, округление атомного веса не используется:
+ * у меди 63,546 дало бы A = 64, хотя преобладает ⁶³Cu.
+ */
+export function schematicMassNumber(
+  z: number,
+  mass: number,
+  _massKind: 'weight' | 'number',
+): { massNumber: number; source: 'abundant' | 'listed' } {
+  const abundant = ABUNDANT_MASS[z]
+  if (abundant !== undefined) return { massNumber: abundant, source: 'abundant' }
+  return { massNumber: Math.max(z, Math.round(mass)), source: 'listed' }
+}
+
 export function isotopeNote(protons: number, neutrons: number): string {
   const mass = massNumber(protons, neutrons)
   const abundant = ABUNDANT_MASS[protons]

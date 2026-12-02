@@ -11,6 +11,8 @@ const kinds: Record<string, string> = {
   quantum: 'числа',
   levels: 'уровни',
   numeric: 'расчёт',
+  slater: 'Zeff',
+  symbol: 'сравнение',
 }
 
 export function PracticePage() {
@@ -28,7 +30,7 @@ export function PracticePage() {
           const status = result?.ok ? 'зачтено' : result ? 'есть попытка' : 'не начато'
           return (
             <li key={task.id} className="border-b border-border">
-              <Link to={`/practice/${task.id}`} className="grid grid-cols-[3rem_7rem_minmax(0,1fr)_8rem_6rem] items-baseline gap-3 py-3 hover:bg-muted">
+              <Link to={`/practice/${task.id}`} className="grid grid-cols-1 items-baseline gap-1 py-3 hover:bg-muted sm:grid-cols-[3rem_7rem_minmax(0,1fr)_8rem_6rem] sm:gap-3">
                 <span className="text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
                 <span className="text-xs tracking-[0.12em] text-muted-foreground uppercase">{kinds[task.kind]}</span>
                 <span>

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { AtomStage } from '../components/AtomStage'
 import { Button, Kicker, NumberField } from '../components/ui'
 import { taskById, type Task } from '../data/tasks'
-import { gradeBuild, gradeConfig, gradeFill, gradeIdentify, gradeLevels, gradeQuantum, gradeTransition, type Grade } from '../physics/grade'
+import { gradeBuild, gradeConfig, gradeFill, gradeIdentify, gradeLevels, gradeQuantum, gradeSlater, gradeSymbol, gradeTransition, type Grade } from '../physics/grade'
 import type { BoxState } from '../physics/orbitals'
 import { useProgress } from '../progress/ProgressContext'
 
@@ -36,7 +36,7 @@ function Workbench({ task }: { task: Task }) {
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_280px] gap-10 px-8 py-8">
+    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-10 px-5 py-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:px-8">
       <div>
         <Kicker>
           Уровень {task.level} · попыток {saved?.attempts ?? 0}
@@ -53,7 +53,7 @@ function Workbench({ task }: { task: Task }) {
           </p>
         ) : null}
       </div>
-      <aside className="border-l border-border pl-6 text-sm text-muted-foreground">
+      <aside className="border-border text-sm text-muted-foreground lg:border-l lg:pl-6">
         <p>Ответ проверяется локально. После попытки виден разбор, а не только «верно» или «неверно».</p>
         <Link to="/practice" className="mt-4 inline-block text-primary">
           Все задания
@@ -73,6 +73,8 @@ function TaskBody({ task, onGrade }: { task: Task; onGrade: (grade: Grade) => vo
   if (task.kind === 'fill') return <FillTask task={task} onGrade={onGrade} />
   if (task.kind === 'quantum') return <QuantumTask task={task} onGrade={onGrade} />
   if (task.kind === 'levels') return <LevelsTask task={task} onGrade={onGrade} />
+  if (task.kind === 'slater') return <SlaterTask task={task} onGrade={onGrade} />
+  if (task.kind === 'symbol') return <SymbolTask task={task} onGrade={onGrade} />
   return <NumericTask task={task} onGrade={onGrade} />
 }
 
@@ -81,7 +83,7 @@ function BuildTask({ task, onGrade }: { task: Extract<Task, { kind: 'build' }>; 
   const [neutrons, setNeutrons] = useState(0)
   const [electrons, setElectrons] = useState(1)
   return (
-    <div className="grid grid-cols-[240px_minmax(0,1fr)] gap-4">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
       <div className="grid gap-3">
         <NumberField label="Протоны" value={protons} min={0} max={118} onChange={setProtons} />
         <NumberField label="Нейтроны" value={neutrons} min={0} max={176} onChange={setNeutrons} />
@@ -216,6 +218,51 @@ function LevelsTask({ task, onGrade }: { task: Extract<Task, { kind: 'levels' }>
         Проверить переход
       </Button>
     </div>
+  )
+}
+
+function SlaterTask({ task, onGrade }: { task: Extract<Task, { kind: 'slater' }>; onGrade: (grade: Grade) => void }) {
+  const [text, setText] = useState('')
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        const value = Number(text.replace(',', '.').trim())
+        onGrade(gradeSlater(value, task.z, task.electrons, task.orbital))
+      }}
+    >
+      <p className="text-sm text-muted-foreground">
+        Z = {task.z}, электронов {task.electrons}, орбиталь {task.orbital}.
+      </p>
+      <label className="mt-3 block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="zeff">
+        Ответ, {task.unit}
+      </label>
+      <input id="zeff" value={text} onChange={(event) => setText(event.target.value)} className="mt-1 h-10 w-48 border border-border bg-card px-3" />
+      <Button tone="accent" type="submit" className="mt-3">
+        Проверить Zeff
+      </Button>
+    </form>
+  )
+}
+
+function SymbolTask({ task, onGrade }: { task: Extract<Task, { kind: 'symbol' }>; onGrade: (grade: Grade) => void }) {
+  const [answer, setAnswer] = useState('')
+  return (
+    <form
+      className="max-w-md"
+      onSubmit={(event) => {
+        event.preventDefault()
+        onGrade(gradeSymbol(answer, task.answers, task.explain))
+      }}
+    >
+      <label className="block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="choice">
+        Элемент
+      </label>
+      <input id="choice" value={answer} onChange={(event) => setAnswer(event.target.value)} className="mt-1 h-10 w-full border border-border bg-card px-3" />
+      <Button tone="accent" type="submit" className="mt-3">
+        Проверить выбор
+      </Button>
+    </form>
   )
 }
 

@@ -1,4 +1,4 @@
-import { formatConfig, configuration, sameConfiguration } from './electrons'
+import { formatConfig, configuration, sameConfiguration, slaterShielding } from './electrons'
 import { hydrogenicTransition } from './hydrogen'
 import { quantumRules, gradeBoxes, type BoxState } from './orbitals'
 import { elementOf } from '../data/elements'
@@ -74,6 +74,39 @@ export function gradeLevels(nInitial: number, nFinal: number, expectedInitial: n
     ok: false,
     summary: 'Уровни перехода не те.',
     detail: `Нужен переход n = ${expectedInitial} → n = ${expectedFinal}. Серия определяется нижним уровнем, а не цветом подписи.`,
+  }
+}
+
+export function gradeSymbol(answer: string, answers: string[], explain: string): Grade {
+  const normalize = (value: string) => value.trim().toLowerCase().replaceAll('ё', 'е')
+  const text = normalize(answer)
+  if (answers.some((item) => normalize(item) === text)) {
+    return { ok: true, summary: 'Выбор верный.', detail: explain }
+  }
+  return { ok: false, summary: 'Это не тот элемент.', detail: explain }
+}
+
+export function gradeSlater(value: number, z: number, electrons: number, orbital: string): Grade {
+  const result = slaterShielding(z, configuration(z, electrons).fills, orbital)
+  if (!result || !Number.isFinite(value)) {
+    return {
+      ok: false,
+      summary: 'Нужно число Zeff.',
+      detail: 'Введите эффективный заряд по правилам Слейтера, например 3,25. Это не заряд ядра и не заряд иона.',
+    }
+  }
+  const tolerance = 0.05
+  if (Math.abs(value - result.zEff) <= tolerance) {
+    return {
+      ok: true,
+      summary: `Zeff ≈ ${result.zEff.toFixed(2)}.`,
+      detail: `${result.steps.join(' ')} Это учебная оценка Слейтера, не расчёт Хартри–Фока.`,
+    }
+  }
+  return {
+    ok: false,
+    summary: 'Оценка Zeff не совпала.',
+    detail: `По правилам Слейтера получается ${result.zEff.toFixed(2)}. ${result.steps.join(' ')}`,
   }
 }
 

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { configuration, formatConfig, sameConfiguration, slaterShielding } from './electrons'
+import { configuration, formatConfig, parseConfig, sameConfiguration, slaterShielding } from './electrons'
+import { elements } from '../data/elements'
 import { hydrogenicTransition, levelEnergyEv } from './hydrogen'
 import { gradeBoxes, mostProbableRadius, quantumRules, radialProfile, radialWave, sampleOrbital, waveValue } from './orbitals'
-import { ionicCharge, massNumber, packNucleons, weizsaecker } from './nucleus'
-import { gradeConfig, gradeTransition } from './grade'
+import { ionicCharge, massNumber, packNucleons, schematicMassNumber, weizsaecker } from './nucleus'
+import { gradeConfig, gradeSlater, gradeSymbol, gradeTransition } from './grade'
 
 describe('ядро', () => {
   it('считает массовое число и заряд', () => {
@@ -21,6 +22,13 @@ describe('ядро', () => {
     }
   })
 
+  it('не подменяет распространённый изотоп округлением атомного веса', () => {
+    expect(schematicMassNumber(29, 63.546, 'weight')).toEqual({ massNumber: 63, source: 'abundant' })
+    expect(schematicMassNumber(28, 58.693, 'weight').massNumber).toBe(58)
+    expect(schematicMassNumber(63, 151.964, 'weight').massNumber).toBe(153)
+    expect(schematicMassNumber(43, 98, 'number')).toEqual({ massNumber: 98, source: 'listed' })
+  })
+
   it('даёт разумную энергию связи железа-56', () => {
     const iron = weizsaecker(26, 30)
     expect(iron).not.toBeNull()
@@ -30,6 +38,13 @@ describe('ядро', () => {
 })
 
 describe('электроны', () => {
+  it('сводит конфигурацию каждого элемента к его Z', () => {
+    for (const element of elements) {
+      const count = parseConfig(element.config).reduce((sum, item) => sum + item.electrons, 0)
+      expect(count, element.symbol).toBe(element.z)
+    }
+  })
+
   it('берёт исключения нейтральных атомов из справочника', () => {
     expect(formatConfig(configuration(24, 24).fills)).toContain('4s¹')
     expect(formatConfig(configuration(24, 24).fills)).toContain('3d⁵')
@@ -43,8 +58,9 @@ describe('электроны', () => {
     expect(formatConfig(configuration(8, 8).fills)).toBe('1s² 2s² 2p⁴')
   })
 
-  it('принимает краткую запись конфигурации', () => {
+  it('принимает краткую и склеенную запись конфигурации', () => {
     expect(sameConfiguration('[Ar] 3d6', '1s2 2s2 2p6 3s2 3p6 3d6')).toBe(true)
+    expect(sameConfiguration('1s22s22p4', '1s² 2s² 2p⁴')).toBe(true)
     expect(sameConfiguration('1s2 2s2 2p4', '1s² 2s² 2p³')).toBe(false)
   })
 
@@ -62,6 +78,15 @@ describe('водород', () => {
     expect(line?.series).toBe('Бальмера')
     expect(line!.wavelengthNm).toBeGreaterThan(656.2)
     expect(line!.wavelengthNm).toBeLessThan(656.6)
+  })
+
+  it('относит альфу Пашена в инфракрасную область, а He⁺ — в дальний ультрафиолет', () => {
+    const paschen = hydrogenicTransition(4, 3, 1)!
+    expect(paschen.wavelengthNm).toBeGreaterThan(1800)
+    expect(paschen.wavelengthNm).toBeLessThan(1900)
+    const heliumIon = hydrogenicTransition(2, 1, 2)!
+    expect(heliumIon.wavelengthNm).toBeGreaterThan(30)
+    expect(heliumIon.wavelengthNm).toBeLessThan(31)
   })
 
   it('согласует энергию уровня и фотон', () => {
@@ -82,7 +107,10 @@ describe('орбитали', () => {
 
   it('находит наиболее вероятные радиусы 1s и 2p', () => {
     expect(mostProbableRadius(1, 0)).toBeCloseTo(1, 1)
+    expect(mostProbableRadius(2, 0)).toBeCloseTo(5.24, 1)
     expect(mostProbableRadius(2, 1)).toBeCloseTo(4, 1)
+    expect(mostProbableRadius(3, 2)).toBeCloseTo(9, 1)
+    expect(mostProbableRadius(4, 3)).toBeCloseTo(16, 0)
     const peakOf = (n: number, l: number) => radialProfile(n, l, 1, 400).reduce((best, sample) => (sample.density > best.density ? sample : best))
     expect(peakOf(1, 0).r).toBeCloseTo(1, 1)
     expect(peakOf(2, 1).r).toBeCloseTo(4, 1)
@@ -112,5 +140,9 @@ describe('проверка заданий', () => {
     const line = hydrogenicTransition(4, 2, 1)!
     expect(gradeTransition(line.wavelengthNm, 4, 2, 1, 'wavelength').ok).toBe(true)
     expect(gradeTransition(line.wavelengthNm * 2, 4, 2, 1, 'wavelength').ok).toBe(false)
+    expect(gradeSlater(3.25, 6, 6, '2p').ok).toBe(true)
+    expect(gradeSlater(6, 6, 6, '2p').ok).toBe(false)
+    expect(gradeSymbol('Ar', ['Ar', 'аргон'], 'разбор').ok).toBe(true)
+    expect(gradeSymbol('натрий', ['Ar', 'аргон'], 'разбор').ok).toBe(false)
   })
 })

@@ -3,7 +3,16 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { CloudPoint } from '../physics/orbitals'
 
-function paint(geometry: THREE.BufferGeometry, points: CloudPoint[], camera: THREE.PerspectiveCamera, controls: OrbitControls) {
+type ViewApi = {
+  geometry: THREE.BufferGeometry
+  camera: THREE.PerspectiveCamera
+  controls: OrbitControls
+  axes: THREE.AxesHelper
+  nucleus: THREE.Mesh
+}
+
+function paint(api: ViewApi, points: CloudPoint[], resetCamera: boolean) {
+  const { geometry, camera, controls, axes, nucleus } = api
   const positions = new Float32Array(Math.max(points.length, 1) * 3)
   const colors = new Float32Array(Math.max(points.length, 1) * 3)
   points.forEach((point, index) => {
@@ -17,8 +26,12 @@ function paint(geometry: THREE.BufferGeometry, points: CloudPoint[], camera: THR
   })
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  geometry.setDrawRange(0, points.length)
   geometry.computeBoundingSphere()
   const radius = Math.max(geometry.boundingSphere?.radius ?? 4, 0.5)
+  axes.scale.setScalar(radius / 2.2)
+  nucleus.scale.setScalar((radius * 0.02) / 0.08)
+  if (!resetCamera) return
   const distance = radius * 4.4
   camera.position.set(distance * 0.9, distance * 0.42, distance * 0.5)
   camera.near = distance / 80
@@ -28,11 +41,11 @@ function paint(geometry: THREE.BufferGeometry, points: CloudPoint[], camera: THR
   controls.update()
 }
 
-export function OrbitalView({ points, n }: { points: CloudPoint[]; n: number }) {
+export function OrbitalView({ points, viewKey }: { points: CloudPoint[]; viewKey: string }) {
   const hostRef = useRef<HTMLDivElement>(null)
-  const geometryRef = useRef<THREE.BufferGeometry | null>(null)
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
-  const controlsRef = useRef<OrbitControls | null>(null)
+  const api = useRef<ViewApi | null>(null)
+  const pointsRef = useRef(points)
+  pointsRef.current = points
 
   useEffect(() => {
     const host = hostRef.current
@@ -42,20 +55,17 @@ export function OrbitalView({ points, n }: { points: CloudPoint[]; n: number }) 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 500)
     const controls = new OrbitControls(camera, renderer.domElement)
-    cameraRef.current = camera
-    controlsRef.current = controls
     controls.enableDamping = true
-    const nucleus = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 18, 18),
-      new THREE.MeshBasicMaterial({ color: 0xe25b45 }),
-    )
+    const nucleus = new THREE.Mesh(new THREE.SphereGeometry(0.08, 18, 18), new THREE.MeshBasicMaterial({ color: 0xe25b45 }))
+    const axes = new THREE.AxesHelper(0.7)
     scene.add(nucleus)
-    scene.add(new THREE.AxesHelper(0.7))
+    scene.add(axes)
     const geometry = new THREE.BufferGeometry()
-    geometryRef.current = geometry
     const material = new THREE.PointsMaterial({ size: 1.7, vertexColors: true, sizeAttenuation: false })
     scene.add(new THREE.Points(geometry, material))
     host.appendChild(renderer.domElement)
+    api.current = { geometry, camera, controls, axes, nucleus }
+    paint(api.current, pointsRef.current, true)
 
     const resize = () => {
       const width = host.clientWidth || 1
@@ -84,19 +94,25 @@ export function OrbitalView({ points, n }: { points: CloudPoint[]; n: number }) 
       material.dispose()
       nucleus.geometry.dispose()
       ;(nucleus.material as THREE.Material).dispose()
+      axes.geometry.dispose()
+      const axesMaterial = axes.material
+      if (Array.isArray(axesMaterial)) axesMaterial.forEach((item) => item.dispose())
+      else axesMaterial.dispose()
       renderer.dispose()
       renderer.domElement.remove()
-      geometryRef.current = null
-      cameraRef.current = null
-      controlsRef.current = null
+      api.current = null
     }
-  }, [n])
+  }, [])
 
   useEffect(() => {
-    if (geometryRef.current && cameraRef.current && controlsRef.current) {
-      paint(geometryRef.current, points, cameraRef.current, controlsRef.current)
-    }
+    if (!api.current) return
+    paint(api.current, pointsRef.current, true)
+  }, [viewKey])
+
+  useEffect(() => {
+    if (!api.current) return
+    paint(api.current, points, false)
   }, [points])
 
-  return <div ref={hostRef} className="absolute inset-0" role="img" aria-label="Трёхмерное облако вероятности орбитали. Сцену можно вращать и масштабировать." />
+  return <div ref={hostRef} className="absolute inset-0" role="img" aria-label="Трёхмерное облако орбитали выше порога плотности. Левая кнопка вращает, колёсико меняет масштаб." />
 }

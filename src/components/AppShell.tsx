@@ -21,16 +21,18 @@ export function AppShell() {
   const { progress } = useProgress()
   const solved = Object.values(progress.tasks).filter((task) => task.ok).length
   return (
-    <div className="flex h-screen min-w-[1180px] bg-background">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-border">
-        <NavLink to="/" end className="px-5 pt-4 font-sans text-lg text-primary">
-          АТОМ
-        </NavLink>
-        <p className="px-5 pb-2 text-xs text-muted-foreground">
-          темы {progress.topics.length}/{topics.length} · решено {solved}
-        </p>
-        <nav aria-label="Разделы" className="flex min-h-0 flex-1 flex-col gap-1 overflow-auto px-3 pb-6">
-          <p className="px-2 pt-3 text-[11px] tracking-[0.14em] text-muted-foreground uppercase">Курс</p>
+    <div className="flex h-dvh min-h-0 flex-col bg-background lg:flex-row">
+      <aside className="flex w-full shrink-0 flex-col border-b border-border lg:h-full lg:w-60 lg:border-r lg:border-b-0">
+        <div className="flex items-baseline justify-between gap-4 px-5 pt-4 lg:block">
+          <NavLink to="/" end className="font-sans text-lg text-primary">
+            АТОМ
+          </NavLink>
+          <p className="pb-2 text-xs text-muted-foreground lg:px-0">
+            открыто {progress.topics.length}/{topics.length} · решено {solved}
+          </p>
+        </div>
+        <nav aria-label="Разделы" className="flex flex-wrap gap-1 px-3 pb-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:flex-nowrap lg:overflow-y-auto lg:pb-6">
+          <p className="hidden px-2 pt-3 text-[11px] tracking-[0.14em] text-muted-foreground uppercase lg:block">Курс</p>
           {links.map(([to, label]) => (
             <NavLink
               key={to}
@@ -41,7 +43,7 @@ export function AppShell() {
               {label}
             </NavLink>
           ))}
-          <p className="px-2 pt-5 text-[11px] tracking-[0.14em] text-muted-foreground uppercase">Лаборатории</p>
+          <p className="hidden px-2 pt-5 text-[11px] tracking-[0.14em] text-muted-foreground uppercase lg:block">Лаборатории</p>
           {labs.map(([to, label, hint]) => (
             <NavLink
               key={to}
@@ -51,7 +53,7 @@ export function AppShell() {
               {({ isActive }) => (
                 <>
                   <span className="block font-sans text-sm">{label}</span>
-                  <span className={`block text-[11px] ${isActive ? 'text-white/80' : 'text-muted-foreground'}`}>{hint}</span>
+                  <span className={`hidden text-[11px] lg:block ${isActive ? 'text-white/80' : 'text-muted-foreground'}`}>{hint}</span>
                 </>
               )}
             </NavLink>

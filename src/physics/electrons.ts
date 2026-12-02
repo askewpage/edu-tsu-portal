@@ -49,18 +49,31 @@ export function superscriptNumber(value: number): string {
     .join('')
 }
 
+/** Разбирает конфигурацию и со склеенной записью вроде 1s22s22p4. */
 export function parseConfig(config: string): Subshell[] {
-  return config
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((token) => {
-      const match = token.match(/^(\d)([spdf])(\d+)$/i)
-      if (!match) throw new Error(`Не разобрана орбиталь: ${token}`)
-      const n = Number(match[1])
-      const letter = match[2].toLowerCase()
-      return { id: `${n}${letter}`, n, l: L_OF[letter], electrons: Number(match[3]) }
-    })
+  const text = config.trim().replace(/\s+/g, '')
+  if (!text) return []
+  const found: Subshell[] = []
+  let index = 0
+  while (index < text.length) {
+    const nChar = text[index]
+    const letter = text[index + 1]?.toLowerCase()
+    if (!/^\d$/.test(nChar) || letter === undefined || L_OF[letter] === undefined) {
+      throw new Error(`Не разобрана орбиталь: ${config}`)
+    }
+    index += 2
+    let digits = ''
+    while (index < text.length && /\d/.test(text[index])) {
+      const next = text[index + 1]
+      if (digits.length > 0 && next !== undefined && /[spdf]/i.test(next)) break
+      digits += text[index]
+      index += 1
+    }
+    if (!digits) throw new Error(`Не разобрана орбиталь: ${config}`)
+    const n = Number(nChar)
+    found.push({ id: `${n}${letter}`, n, l: L_OF[letter], electrons: Number(digits) })
+  }
+  return found
 }
 
 export function formatConfig(fills: Subshell[], unicode = true): string {

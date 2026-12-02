@@ -28,7 +28,7 @@ export function PeriodicLab() {
   }
 
   return (
-    <section className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_320px]">
+    <section className="grid min-h-full grid-cols-1 xl:h-full xl:min-h-0 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="overflow-auto px-5 py-5">
         <Kicker>Периодическая таблица</Kicker>
         <div className="mt-3 flex items-end justify-between gap-4">
@@ -42,8 +42,15 @@ export function PeriodicLab() {
             Режим сравнения
           </label>
         </div>
-        <div className="mt-4">
-          <PeriodicTable selected={z} compare={compare} onSelect={select} />
+        <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
+          {compare === undefined
+            ? 'Щелчок выбирает элемент. Цвет клетки — блок, не «тип вещества».'
+            : 'Сравнение включено: щелчок меняет второй элемент и не трогает первый. Чтобы сменить первый, выключите сравнение.'}
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <div className="min-w-[760px]">
+            <PeriodicTable selected={z} compare={compare} onSelect={select} />
+          </div>
         </div>
         <div className="mt-6 grid grid-cols-[160px_220px_minmax(0,1fr)] items-end gap-4">
           <label className="text-sm">
@@ -64,10 +71,10 @@ export function PeriodicLab() {
               <option value="en">Электроотрицательность</option>
             </select>
           </label>
-          <p className="pb-2 text-xs text-muted-foreground">f-блок на графике периода не дублируется: он вынесен отдельными рядами таблицы.</p>
+          <p className="pb-2 text-xs text-muted-foreground">На графике 6-го и 7-го периодов между 2-й и 4-й группой оставлен промежуток: там стоят лантаноиды или актиноиды, и они не нарисованы столбцами.</p>
         </div>
         <div className="mt-3">
-          <TrendChart period={period} property={property} />
+          <TrendChart period={period} property={property} selected={z} />
         </div>
       </div>
       <aside className="overflow-auto border-l border-border px-5 py-5">
@@ -84,6 +91,13 @@ export function PeriodicLab() {
   )
 }
 
+const layoutNotes: Record<number, string> = {
+  2: 'Гелий — s-элемент, хотя стоит в 18-й группе среди благородных газов: его конфигурация 1s², а не p.',
+  57: 'У лантана в конфигурации нет 4f-электрона: дифференцирующий электрон — 5d. В этой таблице La стоит в ряду лантаноидов.',
+  89: 'У актиния нет 5f-электрона, конфигурация заканчивается на 6d¹.',
+  103: 'Для лоуренсия указана расчётная конфигурация 7s² 7p¹. Это не старая схема 6d¹ и не полностью измеренный спектр атома.',
+}
+
 function ElementCard({ elementZ, zLabel }: { elementZ: number; zLabel: string }) {
   const element = elementOf(elementZ)
   if (!element) return null
@@ -97,6 +111,7 @@ function ElementCard({ elementZ, zLabel }: { elementZ: number; zLabel: string })
       <p className="text-sm text-muted-foreground">
         {categoryLabel[element.category]}, блок {element.block}, период {element.period}, группа {element.group}
       </p>
+      {layoutNotes[element.z] ? <p className="mt-2 text-sm">{layoutNotes[element.z]}</p> : null}
       <p className="mt-3 break-words text-sm">{formatConfig(fills)}</p>
       <p className="text-xs text-muted-foreground">{shorthand(fills) ?? 'полная запись, без остова'}</p>
       <div className="mt-3">

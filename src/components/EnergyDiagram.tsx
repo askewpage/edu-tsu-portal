@@ -32,7 +32,8 @@ export function EnergyDiagram({
   nFinal: number
   onPick: (n: number) => void
 }) {
-  const levels = Array.from({ length: 7 }, (_, index) => {
+  const maxN = Math.min(12, Math.max(7, nInitial, nFinal))
+  const levels = Array.from({ length: maxN }, (_, index) => {
     const n = index + 1
     return { n, energy: levelEnergyEv(n, z) }
   })
@@ -40,13 +41,15 @@ export function EnergyDiagram({
   const yOf = (energy: number) => 318 - ((energy - lowest) / (0 - lowest)) * 270
   const marks = [...levels.map((level) => yOf(level.energy)), yOf(0)]
   const labels = spreadLabels(marks, 16, 28, 328)
+  const zeroIndex = levels.length
+  const direction = nInitial === nFinal ? 'Уровни совпадают, стрелки нет.' : nFinal > nInitial ? 'Янтарная стрелка вверх — поглощение.' : 'Зелёная стрелка вниз — испускание.'
 
   return (
-    <svg viewBox="0 0 520 360" className="h-full w-full" role="img" aria-label="Энергетические уровни водородоподобного иона">
+    <svg viewBox="0 0 520 360" className="h-full w-full" role="img" aria-label={`Энергетические уровни от n = 1 до n = ${maxN}. ${direction}`}>
       <rect width="520" height="360" fill="#071422" />
       <line x1="86" y1={yOf(0)} x2="300" y2={yOf(0)} stroke="#94a3b8" strokeDasharray="3 4" />
-      <line x1="300" y1={yOf(0)} x2="318" y2={labels[7]} stroke="#64748b" />
-      <text x="324" y={labels[7] + 4} fill="#cbd5e1" fontSize="12" fontFamily="Roboto Mono, monospace">
+      <line x1="300" y1={yOf(0)} x2="318" y2={labels[zeroIndex]} stroke="#64748b" />
+      <text x="324" y={labels[zeroIndex] + 4} fill="#cbd5e1" fontSize="12" fontFamily="Roboto Mono, monospace">
         E = 0
       </text>
       {levels.map((level, index) => {
@@ -92,10 +95,20 @@ function Arrow({ from, to, up }: { from: number; to: number; up: boolean }) {
 }
 
 export function SpectrumBar({ lines, activeNm }: { lines: Transition[]; activeNm?: number }) {
-  const min = 70
-  const max = 900
+  const finite = lines.filter((line) => Number.isFinite(line.wavelengthNm) && line.wavelengthNm > 0)
+  if (finite.length === 0) {
+    return <p className="px-2 py-3 text-sm text-muted-foreground">Фотона нет: выбранные уровни совпадают.</p>
+  }
+  const lo = Math.min(...finite.map((line) => line.wavelengthNm))
+  const hi = Math.max(...finite.map((line) => line.wavelengthNm))
+  const pad = Math.max(12, (hi - lo) * 0.18)
+  const min = Math.max(1, lo - pad)
+  const max = hi + pad
   const xOf = (nm: number) => 36 + ((nm - min) / (max - min)) * 640
-  const visible = lines.filter((line) => line.wavelengthNm >= min && line.wavelengthNm <= max)
+  const visibleLo = Math.max(min, 380)
+  const visibleHi = Math.min(max, 750)
+  const showVisible = visibleHi - visibleLo > 8
+  const visible = finite
   const rows = new Array(visible.length).fill(0)
   const lastX = [-80, -80]
   visible.forEach((line, index) => {
@@ -114,9 +127,9 @@ export function SpectrumBar({ lines, activeNm }: { lines: Transition[]; activeNm
   })
 
   return (
-    <svg viewBox="0 0 720 118" className="w-full" role="img" aria-label="Шкала длин волн с линиями серии">
+    <svg viewBox="0 0 720 118" className="w-full" role="img" aria-label={`Линии серии ${finite[0].series}. Шкала от ${min.toFixed(0)} до ${max.toFixed(0)} нм.`}>
       <rect x="36" y="34" width="640" height="16" fill="#0f172a" />
-      <rect x={xOf(380)} y="34" width={xOf(750) - xOf(380)} height="16" fill="#1e293b" />
+      {showVisible ? <rect x={xOf(visibleLo)} y="34" width={xOf(visibleHi) - xOf(visibleLo)} height="16" fill="#334155" /> : null}
       {visible.map((line, index) => {
         const x = xOf(line.wavelengthNm)
         const color = wavelengthColor(line.wavelengthNm)
@@ -134,13 +147,13 @@ export function SpectrumBar({ lines, activeNm }: { lines: Transition[]; activeNm
         )
       })}
       <text x="36" y="110" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
-        70 нм
+        {min >= 100 ? min.toFixed(0) : min.toFixed(1)} нм
       </text>
-      <text x="292" y="110" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
-        видимый участок 380–750
+      <text x="360" y="110" textAnchor="middle" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
+        {showVisible ? 'светлая полоса — видимый свет 380–750' : 'все линии вне видимого окна'}
       </text>
-      <text x="620" y="110" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
-        900 нм
+      <text x="676" y="110" textAnchor="end" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
+        {max >= 100 ? max.toFixed(0) : max.toFixed(1)} нм
       </text>
     </svg>
   )

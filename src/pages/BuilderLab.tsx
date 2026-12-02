@@ -6,6 +6,13 @@ import { configuration, formatConfig, shorthand } from '../physics/electrons'
 import { chargeLabel, ionicCharge, isotopeNote, massNumber, nuclideNotation, restEnergyMev, weizsaecker } from '../physics/nucleus'
 import { useProgress } from '../progress/ProgressContext'
 
+function bindingNote(binding: { bindingMev: number; perNucleon: number } | null, mass: number): string {
+  if (!binding) return 'Для A < 2 формула капли не применяется.'
+  if (binding.bindingMev <= 0) return 'Модель даёт отрицательную энергию связи: в этой оценке нуклид не связан. Для лёгких и сильно несимметричных ядер формула ненадёжна.'
+  if (mass < 12) return `Для лёгкого ядра оценка грубая. Полная B ≈ ${binding.bindingMev.toFixed(1)} МэВ.`
+  return `Формула Вайцзеккера, полная B ≈ ${binding.bindingMev.toFixed(0)} МэВ. Это не измеренная энергия.`
+}
+
 const presets = [
   { label: '¹H', protons: 1, neutrons: 0, electrons: 1 },
   { label: '²H', protons: 1, neutrons: 1, electrons: 1 },
@@ -30,12 +37,12 @@ export function BuilderLab() {
   const binding = weizsaecker(protons, neutrons)
 
   return (
-    <section className="grid h-full min-h-0 grid-cols-[380px_minmax(0,1fr)]">
-      <div className="min-h-0 overflow-auto border-r border-border px-6 py-6">
+    <section className="grid min-h-full grid-cols-1 xl:h-full xl:min-h-0 xl:grid-cols-[380px_minmax(0,1fr)]">
+      <div className="min-h-0 overflow-auto border-border px-6 py-6 xl:border-r">
         <Kicker>Конструктор атома</Kicker>
         <h1 className="mt-2 font-sans text-3xl text-primary">Соберите нуклид</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Z задаёт элемент, N — изотоп, число электронов — заряд. Все величины пересчитываются сразу.
+        <p className="mt-3">
+          Меняются три числа. Z задаёт элемент, N — изотоп, число электронов — заряд. Справа каждая частица нарисована отдельно: красный протон, серый нейтрон, синий электрон.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {presets.map((preset) => (
@@ -72,16 +79,25 @@ export function BuilderLab() {
           <Readout
             label="Оценка B/A"
             value={binding ? `${binding.perNucleon.toFixed(2)} МэВ` : '—'}
-            note={binding ? `формула Вайцзеккера, полная B ≈ ${binding.bindingMev.toFixed(0)} МэВ` : 'для A < 2 формула капли не применяется'}
+            note={bindingNote(binding, mass)}
           />
         </div>
         <p className="mt-4 text-sm">{isotopeNote(protons, neutrons)}</p>
+        <p className="mt-3 text-sm">
+          {protons < 1
+            ? 'Без протонов химического элемента нет.'
+            : charge === 0
+              ? `Заряд нулевой: электронов столько же, сколько протонов. A = ${mass} считает нуклоны и не равно атомному весу элемента.`
+              : charge > 0
+                ? `Электронов меньше, чем протонов, на ${charge}: это катион. A = ${mass} при этом задаёт изотоп, а не заряд.`
+                : `Электронов больше, чем протонов, на ${-charge}: это анион. A = ${mass} задаёт изотоп, а не заряд.`}
+        </p>
         <p className="mt-3 text-sm text-muted-foreground">
           Конфигурация: {config.fills.length ? formatConfig(config.fills) : 'электронов нет'}. {shorthand(config.fills) ?? ''}
           {config.overflow > 0 ? ` Ещё ${config.overflow} электронов не помещаются в оболочку до 7p.` : ''}
         </p>
       </div>
-      <div className="min-h-0 bg-viewport">
+      <div className="min-h-[520px] bg-viewport xl:min-h-0">
         <AtomStage protons={protons} neutrons={neutrons} electrons={electrons} />
       </div>
     </section>

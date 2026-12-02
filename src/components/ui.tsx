@@ -41,13 +41,7 @@ export function NumberField({
 
   useEffect(() => setText(String(value)), [value])
 
-  function commit(nextText: string) {
-    if (nextText.trim() === '' || !/^-?\d+$/.test(nextText.trim())) {
-      setMessage('Нужно целое число.')
-      setText(String(value))
-      return
-    }
-    const parsed = Number(nextText)
+  function apply(parsed: number) {
     if (parsed < min || parsed > max) {
       const clamped = Math.min(max, Math.max(min, parsed))
       setMessage(`Допустимо от ${min} до ${max}. Значение приведено к границе.`)
@@ -57,6 +51,21 @@ export function NumberField({
     }
     setMessage('')
     onChange(parsed)
+    setText(String(parsed))
+  }
+
+  function commit(nextText: string) {
+    if (nextText.trim() === '' || !/^-?\d+$/.test(nextText.trim())) {
+      setMessage('Нужно целое число.')
+      setText(String(value))
+      return
+    }
+    apply(Number(nextText))
+  }
+
+  function step(delta: number) {
+    const base = /^-?\d+$/.test(text.trim()) ? Number(text.trim()) : value
+    apply(base + delta)
   }
 
   return (
@@ -69,7 +78,7 @@ export function NumberField({
           type="button"
           className="h-10 w-10 border-r border-border text-lg hover:bg-muted"
           aria-label={`Уменьшить: ${label}`}
-          onClick={() => onChange(Math.max(min, value - 1))}
+          onClick={() => step(-1)}
         >
           −
         </button>
@@ -93,7 +102,7 @@ export function NumberField({
           type="button"
           className="h-10 w-10 border-l border-border text-lg hover:bg-muted"
           aria-label={`Увеличить: ${label}`}
-          onClick={() => onChange(Math.min(max, value + 1))}
+          onClick={() => step(1)}
         >
           +
         </button>
@@ -114,7 +123,7 @@ export function Readout({ label, value, note }: { label: string; value: ReactNod
         <div className="text-xs tracking-[0.12em] text-muted-foreground uppercase">{label}</div>
         {note ? <div className="text-xs text-muted-foreground">{note}</div> : null}
       </div>
-      <div className="text-right text-base text-foreground">{value}</div>
+      <div className="text-right font-mono text-sm text-foreground">{value}</div>
     </div>
   )
 }

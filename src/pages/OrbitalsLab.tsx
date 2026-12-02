@@ -18,12 +18,12 @@ export function OrbitalsLab() {
   }, [openLab])
 
   return (
-    <section className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)]">
+    <section className="grid min-h-full grid-cols-1 xl:h-full xl:min-h-0 xl:grid-cols-[320px_minmax(0,1fr)]">
       <div className="min-h-0 overflow-auto border-r border-border px-6 py-6">
         <Kicker>Лаборатория орбиталей</Kicker>
         <h1 className="mt-2 font-sans text-3xl text-primary">Плотность, не траектория</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Облако — область, где |ψ|² не ниже выбранной доли максимума. Под ним радиальная плотность r²R²: по ней находят наиболее вероятный радиус. Цвет облака — знак действительной ψ.
+        <p className="mt-3">
+          Облако показывает, где |ψ|² не ниже выбранной доли максимума. Это форма долей, а не выборка «точка тем вероятнее, чем ярче». Под облаком — радиальная плотность r²R²: по ней находят наиболее вероятный радиус. Цвет — знак действительной ψ, не заряд.
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {ORBITAL_CATALOG.map((orbital) => (
@@ -58,17 +58,30 @@ export function OrbitalsLab() {
         <p className="mt-3 text-sm">
           Наиболее вероятный радиус по r²R²: {radius.toFixed(2)} a₀. При Z = 1 у 1s он равен 1 a₀, а среднее расстояние ⟨r⟩ — 1,5 a₀.
         </p>
-        <p className="mt-3 text-xs text-muted-foreground">
-          n = {spec.n}, l = {spec.l}. Радиальных узлов: {spec.n - spec.l - 1}. Угловых узловых поверхностей: {spec.l}. Вращение и масштаб — правой кнопкой и колёсиком, либо жестами трекпада.
+        <p className="mt-3 text-sm text-muted-foreground">
+          n = {spec.n}, l = {spec.l}. Радиальных узлов: {spec.n - spec.l - 1}. Угловых узловых поверхностей: {spec.l}. Вращение — левая кнопка мыши или один палец. Масштаб — колёсико или щипок. Правая кнопка сдвигает картинку, а не вращает её.
         </p>
-        <ul className="mt-4 text-xs text-muted-foreground">
+        <ul className="mt-4 text-sm text-muted-foreground">
           <li>Синий — положительная доля ψ</li>
           <li>Янтарный — отрицательная доля ψ</li>
+          <li>Оси: красная x, зелёная y, синяя z</li>
+          <li>Красная точка в центре — ядро, не в масштабе</li>
         </ul>
+        <button
+          type="button"
+          className="mt-4 text-sm text-primary"
+          onClick={() => {
+            setId('2pz')
+            setNuclearZ(1)
+            setFraction(0.12)
+          }}
+        >
+          Вернуть 2pz, Z = 1, порог 12%
+        </button>
       </div>
-      <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_190px]">
+      <div className="grid min-h-[640px] grid-rows-[minmax(420px,1fr)_190px] xl:min-h-0">
         <div className="relative min-h-0 overflow-hidden bg-viewport">
-          <OrbitalView points={points} n={spec.n} />
+          <OrbitalView points={points} viewKey={`${spec.id}-${nuclearZ}`} />
           {points.length === 0 ? (
             <p className="absolute bottom-4 left-4 text-sm text-slate-300">При таком пороге облако пустое. Снизьте долю.</p>
           ) : null}

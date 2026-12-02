@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Button, Kicker } from '../components/ui'
-import { levelMeta, topics, type Topic } from '../data/topics'
+import { levelMeta, topicDone, topics, type Topic } from '../data/topics'
 import { taskById } from '../data/tasks'
 import { useProgress } from '../progress/ProgressContext'
 import type { Progress } from '../progress/store'
@@ -8,10 +8,9 @@ import type { Progress } from '../progress/store'
 type StepState = 'done' | 'opened' | 'ahead'
 
 function stepState(topic: Topic, progress: Progress): StepState {
-  const taskDone = topic.task ? progress.tasks[topic.task]?.ok === true : false
-  const opened = progress.topics.includes(topic.id)
-  if (topic.task ? taskDone : opened) return 'done'
-  if (opened || taskDone) return 'opened'
+  if (topicDone(topic, progress)) return 'done'
+  const attempted = topic.task ? progress.tasks[topic.task] !== undefined : false
+  if (progress.topics.includes(topic.id) || attempted) return 'opened'
   return 'ahead'
 }
 

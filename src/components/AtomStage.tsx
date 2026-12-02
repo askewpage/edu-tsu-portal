@@ -59,10 +59,10 @@ export function AtomStage({
         />
       ))}
       <text x="16" y="604" fill="#e2e8f0" fontSize="12" fontFamily="Roboto Mono, monospace">
-        Нуклоны: {protons} p + {neutrons} n. Каждый круг — одна частица.
+        Красный — протон, серый — нейтрон, синий — электрон. Счёт: {protons} p + {neutrons} n + {electrons} e.
       </text>
       <text x="16" y="624" fill="#94a3b8" fontSize="12" fontFamily="Roboto Mono, monospace">
-        Укладка капли схематическая, счёт точный.
+        Укладка капли схематическая, число частиц точное.
       </text>
     </svg>
   )

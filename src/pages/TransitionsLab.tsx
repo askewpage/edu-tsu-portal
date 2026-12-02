@@ -30,17 +30,32 @@ export function TransitionsLab() {
   }
 
   return (
-    <section className="grid h-full min-h-0 grid-cols-[360px_minmax(0,1fr)]">
-      <div className="min-h-0 overflow-auto border-r border-border px-6 py-6">
+    <section className="grid min-h-full grid-cols-1 xl:h-full xl:min-h-0 xl:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="min-h-0 overflow-auto border-border px-6 py-6 xl:border-r">
         <Kicker>Переходы</Kicker>
         <h1 className="mt-2 font-sans text-3xl text-primary">Фотон между уровнями</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Считается водородоподобный ион: один электрон и ядро с зарядом Z. При Z = 2 это He⁺, а не нейтральный гелий. Тонкая структура по j не включена.
+        <p className="mt-3">
+          Считается один электрон у ядра с зарядом Z. Энергия берётся из формулы Ридберга с приведённой массой. Тонкая структура по j не включена.
         </p>
         <div className="mt-4">
           <NumberField label="Заряд ядра Z" value={z} min={1} max={8} onChange={setZ} />
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">{element ? `${element.name}, модель одноэлектронного иона` : ''}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {z === 1
+            ? 'Нейтральный водород: один протон и один электрон.'
+            : `Это не нейтральный ${element?.name ?? 'атом'}, а водородоподобный ион с одним электроном и зарядом ядра ${z}+.`}
+        </p>
+        <button
+          type="button"
+          className="mt-3 text-sm text-primary"
+          onClick={() => {
+            setZ(1)
+            setNInitial(3)
+            setNFinal(2)
+          }}
+        >
+          Вернуть линию Hα, n = 3 → 2
+        </button>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <NumberField label="Начальный n" value={nInitial} min={1} max={12} onChange={setNInitial} />
           <NumberField label="Конечный n" value={nFinal} min={1} max={12} onChange={setNFinal} />
@@ -66,20 +81,28 @@ export function TransitionsLab() {
                   <span className="inline-block h-4 w-4 border border-border" style={{ background: color.hex }} />
                   {color.visible ? 'условный цвет восприятия' : 'вне видимого окна, цвет на шкале условный'}
                 </p>
-                <p className="mt-2 text-xs text-muted-foreground">{transition.approximation}</p>
-                {Math.abs(nInitial - nFinal) !== 1 && transition.kind !== 'none' ? (
-                  <p className="mt-2 text-xs text-muted-foreground">Для дипольного излучения водорода нужно ещё Δl = ±1. Уровни с одним только n этого не гарантируют.</p>
+                <p className="mt-2 text-sm text-muted-foreground">{transition.approximation}</p>
+                {transition.kind !== 'none' ? (
+                  <p className="mt-2 text-sm">
+                    Соседние n сами по себе линию не гарантируют. Для дипольного излучения водорода нужно ещё Δl = ±1. Переход 2s → 1s запрещён, хотя Δn = 1. На диаграмме есть только n, поэтому стрелка показывает энергию, а не силу линии.
+                  </p>
                 ) : null}
               </>
             ) : null}
           </div>
         ) : null}
       </div>
-      <div className="flex min-h-0 flex-col">
-        <div className="min-h-0 flex-1">
+      <div className="flex min-h-[640px] flex-col xl:min-h-0">
+        <p className="border-b border-border px-4 py-2 text-sm text-muted-foreground">
+          Янтарная стрелка вверх — поглощение, зелёная вниз — испускание. Клик по подписи уровня ставит то число, которое выбрано кнопкой слева.
+        </p>
+        <div className="min-h-[420px] flex-1">
           <EnergyDiagram z={z} nInitial={nInitial} nFinal={nFinal} onPick={pick} />
         </div>
         <div className="border-t border-border bg-card px-4 py-2">
+          <p className="text-sm text-muted-foreground">
+            На шкале — линии серии с нижним уровнем n = {Math.min(nInitial, nFinal)}, до верхнего n = 8. Шкала подстраивается под длины волн, в том числе инфракрасные.
+          </p>
           <SpectrumBar lines={spectralLines(Math.min(nInitial, nFinal), z, 8)} activeNm={transition?.wavelengthNm} />
         </div>
       </div>

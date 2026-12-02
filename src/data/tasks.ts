@@ -18,6 +18,8 @@ export type Task = Common &
     | { kind: 'quantum'; n: number; l: number; label: string }
     | { kind: 'levels'; nInitial: number; nFinal: number }
     | { kind: 'numeric'; ask: 'wavelength' | 'energy'; z: number; nInitial: number; nFinal: number; unit: string }
+    | { kind: 'slater'; z: number; electrons: number; orbital: string; unit: string }
+    | { kind: 'symbol'; answers: string[]; explain: string }
   )
 
 export const tasks: Task[] = [
@@ -102,6 +104,18 @@ export const tasks: Task[] = [
     topic: 'periodic-properties',
     z: 17,
     electrons: 17,
+  },
+  {
+    id: 'trend-argon',
+    level: 2,
+    difficulty: 2,
+    kind: 'symbol',
+    title: 'Кто держит электрон крепче',
+    prompt: 'В третьем периоде сравните натрий и аргон. У кого выше первая энергия ионизации? Введите символ или русское название. Подсказка в условии не спрятана: выбрать нужно из этих двух.',
+    topic: 'periodic-properties',
+    answers: ['Ar', 'аргон'],
+    explain:
+      'Вдоль периода эффективный заряд растёт, а новый главный слой ещё не открыт. У аргона первая энергия ионизации около 1521 кДж/моль, у натрия около 496 кДж/моль. Благородный газ замыкает период.',
   },
   {
     id: 'config-iron-ii',
@@ -217,12 +231,25 @@ export const tasks: Task[] = [
     kind: 'numeric',
     title: 'Фотон линии Лаймана',
     prompt: 'Найдите энергию фотона перехода водорода n = 2 → n = 1. Ответ в электронвольтах.',
-    topic: 'shielding',
+    topic: 'spectra',
     ask: 'energy',
     z: 1,
     nInitial: 2,
     nFinal: 1,
     unit: 'эВ',
+  },
+  {
+    id: 'slater-carbon',
+    level: 3,
+    difficulty: 2,
+    kind: 'slater',
+    title: 'Zeff углерода',
+    prompt: 'Оцените по правилам Слейтера эффективный заряд, который чувствует 2p-электрон нейтрального углерода. Ответ — число, не заряд ядра. Лаборатория оболочек показывает те же шаги.',
+    topic: 'shielding',
+    z: 6,
+    electrons: 6,
+    orbital: '2p',
+    unit: 'Zeff',
   },
 ]
 
