@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AtomStage } from '../components/AtomStage'
+import { NucleusView } from '../components/stage/NucleusView'
 import { NuclidePlate } from '../components/NuclidePlate'
 import { LabFlow } from '../components/StudyFlow'
 import { Kicker, NumberField } from '../components/ui'
@@ -49,7 +49,7 @@ export function BuilderLab() {
         <Kicker>Конструктор атома</Kicker>
         <h1 className="mt-2 font-sans text-3xl text-primary">Соберите нуклид</h1>
         <p className="mt-3">
-          Меняются три числа. Z задаёт элемент, N — изотоп, число электронов — заряд. Справа каждая частица нарисована отдельно: красный протон, серый нейтрон, синий электрон.
+          Меняются три числа. Z задаёт элемент, N — изотоп, число электронов — заряд. Справа ядро можно повернуть и приблизить, а электроны видны общим облаком. Разложение по оболочкам — следующий шаг.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {presets.map((preset) => (
@@ -108,7 +108,7 @@ export function BuilderLab() {
       </div>
       <div className="relative min-h-[520px] bg-viewport xl:min-h-0">
         <div className="absolute inset-0">
-          <AtomStage protons={protons} neutrons={neutrons} electrons={electrons} />
+          <NucleusView protons={protons} neutrons={neutrons} electrons={electrons} />
         </div>
       </div>
       </div>

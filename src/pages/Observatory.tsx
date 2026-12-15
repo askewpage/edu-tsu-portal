@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CloudCanvas } from '../components/CloudCanvas'
 import { Kicker } from '../components/ui'
+import { labTrail } from '../components/StudyFlow'
 import { levelMeta, topicDone, topics } from '../data/topics'
 import { ORBITAL_CATALOG } from '../physics/orbitals'
 import { spectralLines } from '../physics/hydrogen'
@@ -23,9 +24,21 @@ export function Observatory() {
         <Kicker>Исследовательская станция</Kicker>
         <h1 className="mt-3 font-sans text-5xl leading-[0.95] text-primary">Строение атома</h1>
         <p className="mt-6 max-w-[42ch] text-base leading-7">
-          Здесь атом собирают, разбирают и считают. Сначала частицы и заряд, затем конфигурации и спектр, потом волновая функция. Модель Бора на схемах всегда подписана: это не орбиталь.
+          Сначала частицы и заряд, затем оболочки, потом форма орбиталей. Конструктор, оболочки и строение можно повернуть. Модель Бора на схемах всегда подписана: это не орбиталь.
         </p>
-        <ol className="mt-8 border-t border-border">
+        <ol className="mt-6 grid grid-cols-2 gap-2">
+          {labTrail.map((item, index) => (
+            <li key={item.to}>
+              <Link to={item.to} className="block h-full border border-border px-3 py-2 hover:bg-muted">
+                <span className="font-sans text-sm text-primary">
+                  0{index + 1} {item.label}
+                </span>
+                <span className="block text-xs text-muted-foreground">{item.hint}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+        <ol className="mt-6 border-t border-border">
           {levelMeta.map((level) => {
             const group = topics.filter((topic) => topic.level === level.level)
             const closed = group.filter((topic) => topicDone(topic, progress)).length

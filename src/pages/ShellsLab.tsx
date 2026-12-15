@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AtomStage } from '../components/AtomStage'
+import { ShellCloud } from '../components/stage/ShellCloud'
 import { LabFlow } from '../components/StudyFlow'
 import { ElementSelect, Kicker, NumberField } from '../components/ui'
 import { elementOf } from '../data/elements'
@@ -15,6 +15,7 @@ export function ShellsLab() {
   const [electrons, setElectrons] = useState(21)
   const [orbital, setOrbital] = useState('4s')
   const [compare, setCompare] = useState(false)
+  const [mode, setMode] = useState<'bohr' | 'config'>('config')
   const [z2, setZ2] = useState(26)
   useEffect(() => {
     openLab('shells')
@@ -28,7 +29,7 @@ export function ShellsLab() {
         <Kicker>Оболочки</Kicker>
         <h1 className="mt-2 font-sans text-3xl text-primary">Два разных счёта</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Карточка — запись химика. Рисунок справа — кольца Бора по 2n². У скандия они расходятся: Бор кладёт на M одиннадцать электронов, конфигурация [Ar] 4s² 3d¹ — девять на n = 3 и два на n = 4.
+          Карточка — запись химика. Справа те же электроны можно покрутить: либо кольца Бора по 2n², либо раскладка по конфигурации. У скандия они расходятся: Бор кладёт на n = 3 одиннадцать электронов, конфигурация [Ar] 4s² 3d¹ — девять на n = 3 и два на n = 4.
         </p>
         <ChemistPlate z={z} electrons={electrons} />
         <div className="mt-4 flex flex-wrap gap-2">
@@ -37,6 +38,12 @@ export function ShellsLab() {
           </button>
           <button type="button" className="h-9 border border-border px-3 text-sm hover:bg-muted" onClick={() => { setZ(8); setElectrons(8) }}>
             Кислород: счёты совпадают
+          </button>
+          <button type="button" aria-pressed={mode === 'bohr'} className={modeChip(mode === 'bohr')} onClick={() => setMode('bohr')}>
+            Счёт Бора
+          </button>
+          <button type="button" aria-pressed={mode === 'config'} className={modeChip(mode === 'config')} onClick={() => setMode('config')}>
+            Счёт конфигурации
           </button>
         </div>
         <div className="mt-4">
@@ -68,8 +75,8 @@ export function ShellsLab() {
         <Shielding z={z} electrons={electrons} orbital={orbital} onOrbital={setOrbital} />
       </div>
       <div className={`grid min-h-[520px] bg-viewport xl:min-h-0 ${compare ? 'xl:grid-cols-2' : 'grid-cols-1'}`}>
-        <StagePane z={z} electrons={electrons} />
-        {compare ? <StagePane z={z2} electrons={z2} /> : null}
+        <StagePane z={z} electrons={electrons} mode={mode} />
+        {compare ? <StagePane z={z2} electrons={z2} mode={mode} /> : null}
       </div>
       </div>
     </section>
@@ -78,7 +85,7 @@ export function ShellsLab() {
 
 function shellCountMessage(differ: boolean, hasInnerDOrF: boolean): string {
   if (differ) {
-    return 'Счёты разошлись. Так бывает, когда следующий s-уровень заполняется раньше, чем достроена d- или f-подоболочка. Кольца на рисунке этого не показывают: они всегда идут по 2n².'
+    return 'Счёты разошлись. Так бывает, когда следующий s-уровень заполняется раньше, чем достроена d- или f-подоболочка. Жёлтое кольцо на сцене — этот уровень. Сами кольца Бора всегда идут по 2n².'
   }
   if (hasInnerDOrF) {
     return 'Суммы по главному n совпали, но это не значит, что атом заполнялся по Бору. В конфигурации уже есть d- или f-электроны. У меди 4s¹ 3d¹⁰ суммы совпадают именно из-за исключения, а не потому что подоболочек нет.'
@@ -92,14 +99,18 @@ function countsDiffer(bohr: PrincipalShell[], principal: PrincipalShell[]): bool
   return principal.some((shell) => !bohr.some((item) => item.n === shell.n && item.count === shell.count))
 }
 
-function StagePane({ z, electrons }: { z: number; electrons: number }) {
+function modeChip(active: boolean) {
+  return `h-9 border px-3 text-sm ${active ? 'border-primary bg-primary text-on-primary' : 'border-border hover:bg-muted'}`
+}
+
+function StagePane({ z, electrons, mode }: { z: number; electrons: number; mode: 'bohr' | 'config' }) {
   const element = elementOf(z)
   const schematic = element ? schematicMassNumber(element.z, element.mass, element.massKind) : null
   const neutrons = schematic && element ? Math.max(0, schematic.massNumber - element.z) : z
   return (
     <div className="relative min-h-[420px] border-white/10 xl:border-l">
       <div className="absolute inset-0">
-        <AtomStage protons={z} neutrons={neutrons} electrons={electrons} />
+        <ShellCloud z={z} neutrons={neutrons} electrons={electrons} mode={mode} />
       </div>
     </div>
   )

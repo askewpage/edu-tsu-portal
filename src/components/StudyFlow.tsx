@@ -4,13 +4,22 @@ import { taskById } from '../data/tasks'
 import { useProgress } from '../progress/ProgressContext'
 import type { Progress } from '../progress/store'
 
+export const labTrail = [
+  { to: '/lab/builder', label: 'Конструктор', hint: 'ядро и облако электронов' },
+  { to: '/lab/shells', label: 'Оболочки', hint: 'Бор против конфигурации' },
+  { to: '/lab/structure', label: 'Строение', hint: 'формы занятых орбиталей' },
+  { to: '/lab/orbitals', label: 'Орбитали', hint: 'одна волна ψ' },
+  { to: '/lab/transitions', label: 'Переходы', hint: 'уровни и линия спектра' },
+  { to: '/lab/periodic', label: 'Таблица', hint: 'радиус, I, χ' },
+] as const
+
 const LAB_TOPICS: Record<string, string[]> = {
   '/lab/builder': ['what-is-atom', 'nucleus', 'particles', 'z-and-a', 'isotopes', 'ions'],
-  '/lab/shells': ['shells', 'configurations', 'pauli', 'hund', 'shielding', 'multi-electron', 'history-models'],
-  '/lab/structure': ['configurations', 'pauli', 'hund', 'aufbau'],
+  '/lab/shells': ['shells', 'history-models', 'shielding', 'multi-electron'],
+  '/lab/structure': ['configurations', 'pauli', 'hund', 'spin'],
   '/lab/orbitals': ['orbital-shapes', 'wavefunction', 'schrodinger', 'probability-orbitals'],
   '/lab/transitions': ['transitions', 'spectra'],
-  '/lab/periodic': ['periodic-intro', 'periodic-properties'],
+  '/lab/periodic': ['periodic-intro', 'periodic-properties', 'aufbau'],
 }
 
 export function withFrom(to: string, topicId: string): string {
@@ -113,9 +122,27 @@ export function LabFlow({ labPath }: { labPath: string }) {
   const [params] = useSearchParams()
   const { progress } = useProgress()
   const topic = resolveLabTopic(params.get('from'), labPath, progress)
-  if (!topic) return null
-  if (labPathOf(topic.lab?.to ?? '') !== labPath) return <InstrumentBar topic={topic} />
-  return <StudyFlow topic={topic} here="lab" />
+  return (
+    <>
+      {topic ? labPathOf(topic.lab?.to ?? '') === labPath ? <StudyFlow topic={topic} here="lab" /> : <InstrumentBar topic={topic} /> : null}
+      <LabTrail current={labPath} />
+    </>
+  )
+}
+
+function LabTrail({ current }: { current: string }) {
+  return (
+    <nav aria-label="Порядок лабораторий" className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-2 text-xs">
+      {labTrail.map((item, index) => (
+        <span key={item.to} className="flex items-center gap-2">
+          {index > 0 ? <span className="text-muted-foreground">→</span> : null}
+          <Link to={item.to} aria-current={item.to === current ? 'page' : undefined} className={item.to === current ? 'text-primary' : 'text-muted-foreground'}>
+            {item.label}
+          </Link>
+        </span>
+      ))}
+    </nav>
+  )
 }
 
 function InstrumentBar({ topic }: { topic: Topic }) {

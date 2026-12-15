@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { labTrail } from './StudyFlow'
 import { topics } from '../data/topics'
 import { useProgress } from '../progress/ProgressContext'
 
@@ -9,14 +10,6 @@ const links = [
   ['/sources', 'Источники'],
 ] as const
 
-const labs = [
-  ['/lab/builder', 'Конструктор', 'нуклид: A сверху, Z снизу'],
-  ['/lab/shells', 'Оболочки', 'кольца Бора против конфигурации'],
-  ['/lab/structure', 'Строение', 'формула и ячейки Хунда'],
-  ['/lab/orbitals', 'Орбитали', 'форма |ψ|², не траектория'],
-  ['/lab/transitions', 'Переходы', 'уровни и линия спектра'],
-  ['/lab/periodic', 'Таблица', 'радиус, I, χ'],
-] as const
 
 export function AppShell() {
   const { progress } = useProgress()
@@ -45,7 +38,7 @@ export function AppShell() {
             </NavLink>
           ))}
           <p className="hidden px-2 pt-5 text-[11px] tracking-[0.14em] text-muted-foreground uppercase lg:block">Лаборатории</p>
-          {labs.map(([to, label, hint]) => (
+          {labTrail.map(({ to, label, hint }) => (
             <NavLink
               key={to}
               to={to}

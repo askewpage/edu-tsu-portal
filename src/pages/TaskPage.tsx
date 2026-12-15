@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AtomStage } from '../components/AtomStage'
+import { NucleusView } from '../components/stage/NucleusView'
 import { StudyFlow } from '../components/StudyFlow'
 import { Button, Kicker, NumberField } from '../components/ui'
 import { topicById } from '../data/topics'
@@ -98,7 +98,7 @@ function BuildTask({ task, onGrade }: { task: Extract<Task, { kind: 'build' }>; 
         </Button>
       </div>
       <div className="h-72 bg-viewport">
-        <AtomStage protons={protons} neutrons={neutrons} electrons={electrons} />
+        <NucleusView quiet protons={protons} neutrons={neutrons} electrons={electrons} />
       </div>
     </div>
   )
@@ -108,7 +108,7 @@ function IdentifyTask({ task, onGrade }: { task: Extract<Task, { kind: 'identify
   const [answer, setAnswer] = useState('')
   return (
     <form
-      className="max-w-md"
+      className="max-w-3xl"
       onSubmit={(event) => {
         event.preventDefault()
         onGrade(gradeIdentify(answer, task.protons))
@@ -120,10 +120,13 @@ function IdentifyTask({ task, onGrade }: { task: Extract<Task, { kind: 'identify
       <label className="mt-3 block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="symbol">
         Элемент
       </label>
-      <input id="symbol" value={answer} onChange={(event) => setAnswer(event.target.value)} className="mt-1 h-10 w-full border border-border bg-card px-3" />
+      <input id="symbol" value={answer} onChange={(event) => setAnswer(event.target.value)} className="mt-1 h-10 w-full max-w-md border border-border bg-card px-3" />
       <Button tone="accent" type="submit" className="mt-3">
         Проверить элемент
       </Button>
+      <div className="mt-4 h-72 bg-viewport">
+        <NucleusView quiet protons={task.protons} neutrons={task.neutrons} electrons={task.electrons} />
+      </div>
     </form>
   )
 }
