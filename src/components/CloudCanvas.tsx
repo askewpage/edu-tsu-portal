@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef } from 'react'
 import { ORBITAL_CATALOG, sampleOrbital } from '../physics/orbitals'
 import { useReducedMotion } from './useReducedMotion'
 
-export function CloudCanvas({ orbitalId }: { orbitalId: string }) {
+export function CloudCanvas({ orbitalId, fraction, nuclearZ, paused }: { orbitalId: string; fraction: number; nuclearZ: number; paused: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const angleRef = useRef(0.7)
   const reduced = useReducedMotion()
   const spec = ORBITAL_CATALOG.find((item) => item.id === orbitalId) ?? ORBITAL_CATALOG[0]
-  const points = useMemo(() => sampleOrbital(spec.id, 2800), [spec.id])
+  const points = useMemo(() => sampleOrbital(spec.id, 2800, nuclearZ, fraction), [spec.id, nuclearZ, fraction])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -15,8 +16,7 @@ export function CloudCanvas({ orbitalId }: { orbitalId: string }) {
     if (!context) return
     let frame = 0
     let running = true
-    let angle = 0.7
-    const rMax = spec.n * spec.n * 2.4 + 1.5
+    const rMax = points.reduce((radius, p) => Math.max(radius, Math.hypot(p.x, p.y, p.z)), 0.01)
 
     const draw = () => {
       if (!running) return
@@ -32,28 +32,37 @@ export function CloudCanvas({ orbitalId }: { orbitalId: string }) {
       context.setTransform(ratio, 0, 0, ratio, 0, 0)
       context.clearRect(0, 0, width, height)
       const scale = (Math.min(width, height) * 0.42) / rMax
-      const cos = Math.cos(angle)
-      const sin = Math.sin(angle)
+      const cos = Math.cos(angleRef.current)
+      const sin = Math.sin(angleRef.current)
       for (const point of points) {
         const x = point.x * cos + point.z * sin
         const z = -point.x * sin + point.z * cos
         const depth = z / rMax
-        context.globalAlpha = Math.min(0.9, 0.18 + (depth + 1) * 0.28)
-        context.fillStyle = point.sign > 0 ? '#2563EB' : '#D97706'
+        context.globalAlpha = Math.min(0.9, 0.35 + (depth + 1) * 0.26)
+        context.fillStyle = point.sign > 0 ? '#60a5fa' : '#fbbf24'
         context.fillRect(width / 2 + x * scale, height / 2 - point.y * scale, 1.7, 1.7)
       }
       context.globalAlpha = 1
-      if (!reduced) {
-        angle += 0.0035
+      if (!reduced && !paused) {
+        angleRef.current += 0.0035
         frame = requestAnimationFrame(draw)
       }
     }
+    const resize = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      draw()
+    })
+    resize.observe(canvas)
     draw()
     return () => {
+      resize.disconnect()
       running = false
       cancelAnimationFrame(frame)
     }
-  }, [points, reduced, spec.n])
+  }, [points, reduced, paused])
 
-  return <canvas ref={canvasRef} className="h-full w-full" aria-hidden="true" />
+  return <div className="relative h-full w-full">
+    <canvas ref={canvasRef} className="block h-full w-full" role="img" aria-label={`Облако орбитали ${spec.label}. ${spec.note}`} />
+
+  </div>
 }

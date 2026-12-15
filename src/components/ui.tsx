@@ -16,7 +16,7 @@ export function Button({ tone = 'ghost', className = '', type = 'button', ...pro
   return (
     <button
       type={type}
-      className={`inline-flex h-10 items-center justify-center gap-2 px-3 text-sm transition-colors duration-200 disabled:pointer-events-none disabled:opacity-40 ${tones[tone]} ${className}`}
+      className={`inline-flex min-h-11 rounded-md items-center justify-center gap-2 px-3 text-sm transition-colors duration-200 disabled:pointer-events-none disabled:opacity-40 ${tones[tone]} ${className}`}
       {...props}
     />
   )
@@ -70,13 +70,13 @@ export function NumberField({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-xs tracking-[0.14em] text-muted-foreground uppercase">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-muted-foreground">
         {label}
       </label>
       <div className="flex border border-border bg-card">
         <button
           type="button"
-          className="h-10 w-10 border-r border-border text-lg hover:bg-muted"
+          className="h-11 w-11 shrink-0 border-r border-border text-lg hover:bg-muted"
           aria-label={`Уменьшить: ${label}`}
           onClick={() => step(-1)}
         >
@@ -85,7 +85,7 @@ export function NumberField({
         <input
           id={id}
           inputMode="numeric"
-          className="h-10 w-full bg-transparent text-center text-base outline-none"
+          className="h-11 min-w-0 w-full bg-transparent text-center text-base outline-none"
           value={text}
           aria-invalid={message ? true : undefined}
           aria-describedby={message ? `${id}-error` : undefined}
@@ -100,7 +100,7 @@ export function NumberField({
         />
         <button
           type="button"
-          className="h-10 w-10 border-l border-border text-lg hover:bg-muted"
+          className="h-11 w-11 shrink-0 border-l border-border text-lg hover:bg-muted"
           aria-label={`Увеличить: ${label}`}
           onClick={() => step(1)}
         >
@@ -158,7 +158,7 @@ export function ElementSelect({
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="mb-1 block text-xs tracking-[0.14em] text-muted-foreground uppercase">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-muted-foreground">
         {label}
       </label>
       <input
@@ -167,7 +167,7 @@ export function ElementSelect({
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
-        className="h-10 w-full border border-border bg-card px-3 outline-none"
+        className="h-11 w-full rounded-md border border-border bg-card px-3 outline-none"
         placeholder={selected ? `${selected.z} ${selected.symbol} ${selected.name}` : 'Символ, название или Z'}
         value={query}
         onFocus={() => setOpen(true)}

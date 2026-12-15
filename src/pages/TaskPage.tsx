@@ -40,33 +40,27 @@ function Workbench({ task }: { task: Task }) {
   const topic = topicById(task.topic)
   return (
     <div>
-    {topic ? <StudyFlow topic={topic} here="task" /> : null}
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-10 px-5 py-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:px-8">
+    <div className={`mx-auto px-5 py-6 lg:px-8 ${['build', 'identify'].includes(task.kind) ? '' : 'max-w-4xl'}`}>
       <div>
+        <Link to="/practice" className="mb-4 inline-block text-sm text-primary hover:underline">← Все задания</Link>
         <Kicker>
           Уровень {task.level} · попыток {saved?.attempts ?? 0}
         </Kicker>
         <h1 className="mt-2 font-sans text-4xl text-primary">{task.title}</h1>
-        <p className="mt-4 max-w-2xl">{task.prompt}</p>
-        <div className="mt-6">
+        <p className="mt-4 max-w-prose text-lg leading-relaxed">{task.prompt}</p>
+        <div className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-6">
           <TaskBody task={task} onGrade={publish} />
         </div>
         {grade ? (
-          <p ref={alertRef} tabIndex={-1} role="alert" className={`mt-6 border-l-4 pl-4 ${grade.ok ? 'border-accent' : 'border-destructive'}`}>
+          <p ref={alertRef} tabIndex={-1} role="alert" className={`mt-4 rounded border-l-4 bg-card p-4 ${grade.ok ? 'border-accent' : 'border-destructive'}`}>
             <span className="block font-sans text-xl">{grade.summary}</span>
-            <span className="text-sm text-muted-foreground">{grade.detail}</span>
+            <span className="mt-1 block">{grade.detail}</span>
           </p>
         ) : null}
       </div>
-      <aside className="border-border text-sm text-muted-foreground lg:border-l lg:pl-6">
-        <p>Ответ проверяется локально. После попытки виден разбор, а не только «верно» или «неверно».</p>
-        <Link to="/practice" className="mt-4 inline-block text-primary">
-          Все задания
-        </Link>
-        <p className="mt-4">Ответ закрывает тему. Полоса сверху ведёт к следующей.</p>
-      </aside>
+
     </div>
-    {topic && grade?.ok ? <StudyFlow topic={topic} here="task" /> : null}
+    {topic ? <StudyFlow topic={topic} here="task" /> : null}
     </div>
   )
 }
@@ -97,7 +91,7 @@ function BuildTask({ task, onGrade }: { task: Extract<Task, { kind: 'build' }>; 
           Проверить состав
         </Button>
       </div>
-      <div className="h-72 bg-viewport">
+      <div className="task-scene bg-viewport">
         <NucleusView quiet protons={protons} neutrons={neutrons} electrons={electrons} />
       </div>
     </div>
@@ -108,7 +102,7 @@ function IdentifyTask({ task, onGrade }: { task: Extract<Task, { kind: 'identify
   const [answer, setAnswer] = useState('')
   return (
     <form
-      className="max-w-3xl"
+      className="w-full"
       onSubmit={(event) => {
         event.preventDefault()
         onGrade(gradeIdentify(answer, task.protons))
@@ -124,7 +118,7 @@ function IdentifyTask({ task, onGrade }: { task: Extract<Task, { kind: 'identify
       <Button tone="accent" type="submit" className="mt-3">
         Проверить элемент
       </Button>
-      <div className="mt-4 h-72 bg-viewport">
+      <div className="task-scene mt-4 bg-viewport">
         <NucleusView quiet protons={task.protons} neutrons={task.neutrons} electrons={task.electrons} />
       </div>
     </form>
@@ -164,7 +158,7 @@ function FillTask({ task, onGrade }: { task: Extract<Task, { kind: 'fill' }>; on
           <button
             key={index}
             type="button"
-            aria-label={`Орбиталь ${index + 1} подоболочки ${task.subshell}`}
+            aria-label={`Орбиталь ${index + 1} подоболочки ${task.subshell}, ${['пусто', 'спин вверх', 'спин вниз', 'пара'][box]}`}
             onClick={() =>
               setBoxes((current) => current.map((item, itemIndex) => (itemIndex === index ? (((item + 1) % 4) as BoxState) : item)))
             }
@@ -189,7 +183,7 @@ function QuantumTask({ task, onGrade }: { task: Extract<Task, { kind: 'quantum' 
   const [ms, setMs] = useState('0.5')
   return (
     <form
-      className="grid max-w-xl grid-cols-4 gap-3"
+      className="grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4"
       onSubmit={(event) => {
         event.preventDefault()
         onGrade(gradeQuantum({ n: Number(n), l: Number(l), ml: Number(ml), ms: Number(ms) }, task, task.label))
@@ -198,7 +192,7 @@ function QuantumTask({ task, onGrade }: { task: Extract<Task, { kind: 'quantum' 
       {[['n', n, setN], ['l', l, setL], ['mₗ', ml, setMl]].map(([label, value, setter]) => (
         <label key={String(label)} className="text-xs tracking-[0.12em] text-muted-foreground uppercase">
           {label as string}
-          <input value={value as string} onChange={(event) => (setter as (value: string) => void)(event.target.value)} className="mt-1 h-10 w-full border border-border bg-card px-2 normal-case" />
+          <input required value={value as string} onChange={(event) => (setter as (value: string) => void)(event.target.value)} className="mt-1 h-10 w-full border border-border bg-card px-2 normal-case" />
         </label>
       ))}
       <label className="text-xs tracking-[0.12em] text-muted-foreground uppercase">
@@ -208,7 +202,7 @@ function QuantumTask({ task, onGrade }: { task: Extract<Task, { kind: 'quantum' 
           <option value="-0.5">−1/2</option>
         </select>
       </label>
-      <Button tone="accent" type="submit" className="col-span-4 mt-2 w-fit">
+      <Button tone="accent" type="submit" className="col-span-full mt-2 w-fit">
         Проверить набор
       </Button>
     </form>
@@ -245,7 +239,7 @@ function SlaterTask({ task, onGrade }: { task: Extract<Task, { kind: 'slater' }>
       <label className="mt-3 block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="zeff">
         Ответ, {task.unit}
       </label>
-      <input id="zeff" value={text} onChange={(event) => setText(event.target.value)} className="mt-1 h-10 w-48 border border-border bg-card px-3" />
+      <input required id="zeff" value={text} onChange={(event) => setText(event.target.value)} className="mt-1 h-10 w-48 border border-border bg-card px-3" />
       <Button tone="accent" type="submit" className="mt-3">
         Проверить Zeff
       </Button>
@@ -288,7 +282,7 @@ function NumericTask({ task, onGrade }: { task: Extract<Task, { kind: 'numeric' 
       <label className="block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="value">
         Ответ, {task.unit}
       </label>
-      <input id="value" value={text} onChange={(event) => setText(event.target.value)} className="mt-1 h-10 w-48 border border-border bg-card px-3" />
+      <input required id="value" value={text} onChange={(event) => setText(event.target.value)} className="mt-1 h-10 w-48 border border-border bg-card px-3" />
       <Button tone="accent" type="submit" className="mt-3">
         Проверить число
       </Button>

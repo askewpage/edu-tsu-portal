@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShellCloud } from '../components/stage/ShellCloud'
-import { LabFlow } from '../components/StudyFlow'
-import { ElementSelect, Kicker, NumberField } from '../components/ui'
+import { LabWorkspace } from '../components/LabWorkspace'
+import { ElementSelect, NumberField } from '../components/ui'
 import { elementOf } from '../data/elements'
 import { SUBSHELLS, bohrShells, configuration, formatConfig, principalShells, shorthand, slaterShielding, type PrincipalShell, type Subshell } from '../physics/electrons'
 import { schematicMassNumber } from '../physics/nucleus'
@@ -22,64 +22,61 @@ export function ShellsLab() {
   }, [openLab])
 
   return (
-    <section className="flex min-h-full flex-col xl:h-full xl:min-h-0 xl:overflow-hidden">
-      <LabFlow labPath="/lab/shells" />
-      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)]">
-      <div className="min-h-0 overflow-auto border-border px-6 py-6 xl:border-r">
-        <Kicker>Оболочки</Kicker>
-        <h1 className="mt-2 font-sans text-3xl text-primary">Два разных счёта</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Карточка — запись химика. Справа те же электроны можно покрутить: либо кольца Бора по 2n², либо раскладка по конфигурации. У скандия они расходятся: Бор кладёт на n = 3 одиннадцать электронов, конфигурация [Ar] 4s² 3d¹ — девять на n = 3 и два на n = 4.
-        </p>
-        <ChemistPlate z={z} electrons={electrons} />
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className="h-9 border border-border px-3 text-sm hover:bg-muted" onClick={() => { setZ(21); setElectrons(21) }}>
-            Скандий: счёты расходятся
-          </button>
-          <button type="button" className="h-9 border border-border px-3 text-sm hover:bg-muted" onClick={() => { setZ(8); setElectrons(8) }}>
-            Кислород: счёты совпадают
-          </button>
-          <button type="button" aria-pressed={mode === 'bohr'} className={modeChip(mode === 'bohr')} onClick={() => setMode('bohr')}>
-            Счёт Бора
-          </button>
-          <button type="button" aria-pressed={mode === 'config'} className={modeChip(mode === 'config')} onClick={() => setMode('config')}>
-            Счёт конфигурации
-          </button>
+    <LabWorkspace
+      path="/lab/shells"
+      name="Электронные оболочки"
+      title="Сравните два способа заполнения"
+      introduction="Переключите модель скандия. Счёт по ёмкости 2n² даёт 11 электронов на третьем уровне, конфигурация — девять на третьем и два на четвёртом."
+      scene={(
+        <div className={`grid h-full bg-viewport ${compare ? 'shell-comparison sm:grid-cols-2' : 'grid-cols-1'}`}>
+          <StagePane z={z} electrons={electrons} mode={mode} />
+          {compare ? <StagePane z={z2} electrons={z2} mode={mode} /> : null}
         </div>
-        <div className="mt-4">
-          <ElementSelect
-            z={z}
-            onChange={(next) => {
-              setZ(next)
-              setElectrons(next)
-            }}
-          />
-        </div>
-        <div className="mt-4">
-          <NumberField label="Электроны" value={electrons} min={0} max={140} onChange={setElectrons} />
-        </div>
-        <button type="button" className="mt-3 text-sm text-primary" onClick={() => setElectrons(z)}>
-          Вернуть нейтральный атом
+      )}
+    >
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" className="h-9 border border-border px-3 text-sm hover:bg-muted" onClick={() => { setZ(21); setElectrons(21) }}>
+          Скандий: счёты расходятся
         </button>
-        <label className="mt-4 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} />
-          Сравнить со вторым нейтральным элементом
-        </label>
-        {compare ? (
-          <div className="mt-3">
-            <ElementSelect z={z2} label="Второй элемент, нейтральный" onChange={setZ2} />
-            <p className="mt-2 text-xs text-muted-foreground">Число электронов первого атома на второй не переносится.</p>
-          </div>
-        ) : null}
-        {compare ? <ChemistPlate z={z2} electrons={z2} compared /> : null}
-        <Shielding z={z} electrons={electrons} orbital={orbital} onOrbital={setOrbital} />
+        <button type="button" className="h-9 border border-border px-3 text-sm hover:bg-muted" onClick={() => { setZ(8); setElectrons(8) }}>
+          Кислород: счёты совпадают
+        </button>
+        <button type="button" aria-pressed={mode === 'bohr'} className={modeChip(mode === 'bohr')} onClick={() => setMode('bohr')}>
+          Счёт Бора
+        </button>
+        <button type="button" aria-pressed={mode === 'config'} className={modeChip(mode === 'config')} onClick={() => setMode('config')}>
+          Счёт конфигурации
+        </button>
       </div>
-      <div className={`grid min-h-[520px] bg-viewport xl:min-h-0 ${compare ? 'xl:grid-cols-2' : 'grid-cols-1'}`}>
-        <StagePane z={z} electrons={electrons} mode={mode} />
-        {compare ? <StagePane z={z2} electrons={z2} mode={mode} /> : null}
+      <div className="mt-4">
+        <ElementSelect
+          z={z}
+          onChange={(next) => {
+            setZ(next)
+            setElectrons(next)
+          }}
+        />
       </div>
+      <div className="mt-4">
+        <NumberField label="Электроны" value={electrons} min={0} max={140} onChange={setElectrons} />
       </div>
-    </section>
+      <button type="button" className="mt-3 text-sm text-primary" onClick={() => setElectrons(z)}>
+        Вернуть нейтральный атом
+      </button>
+      <label className="mt-4 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} />
+        Сравнить со вторым нейтральным элементом
+      </label>
+      {compare ? (
+        <div className="mt-3">
+          <ElementSelect z={z2} label="Второй элемент, нейтральный" onChange={setZ2} />
+          <p className="mt-2 text-xs text-muted-foreground">Число электронов первого атома на второй не переносится.</p>
+        </div>
+      ) : null}
+      <ChemistPlate z={z} electrons={electrons} />
+      {compare ? <ChemistPlate z={z2} electrons={z2} compared /> : null}
+      <Shielding z={z} electrons={electrons} orbital={orbital} onOrbital={setOrbital} />
+    </LabWorkspace>
   )
 }
 
@@ -108,7 +105,7 @@ function StagePane({ z, electrons, mode }: { z: number; electrons: number; mode:
   const schematic = element ? schematicMassNumber(element.z, element.mass, element.massKind) : null
   const neutrons = schematic && element ? Math.max(0, schematic.massNumber - element.z) : z
   return (
-    <div className="relative min-h-[420px] border-white/10 xl:border-l">
+    <div className="relative min-h-0 border-white/10 xl:border-l">
       <div className="absolute inset-0">
         <ShellCloud z={z} neutrons={neutrons} electrons={electrons} mode={mode} />
       </div>

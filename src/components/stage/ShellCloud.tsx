@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { bohrShells, configuration, principalShells } from '../../physics/electrons'
 import { useReducedMotion } from '../useReducedMotion'
 import { createLiveSet, nucleonSpecs, reconcile, settle, type LiveSet, type ParticleSpec } from './liveParticles'
+import { SceneFrame } from './SceneFrame'
 import { StageView } from './StageView'
 import { nucleusRadius } from './nucleons'
 
@@ -52,7 +53,11 @@ export function ShellCloud({
   const diverge = [...new Set([...bohr.keys(), ...quantum.keys()])].some((n) => (bohr.get(n) ?? 0) !== (quantum.get(n) ?? 0))
 
   return (
-    <div className="relative h-full w-full">
+    <SceneFrame controls={<>
+          <button type="button" className={chip(!spinCamera)} aria-pressed={!spinCamera} onClick={() => setSpinCamera((value) => !value)}>
+          {spinCamera ? 'Пауза' : 'Вращать'}
+        </button>
+      </>}>
       <StageView
         label={
           mode === 'bohr'
@@ -119,11 +124,7 @@ export function ShellCloud({
           }
         }}
       />
-      <div className="absolute top-4 right-4 z-10 flex max-w-[28rem] flex-wrap justify-end gap-2">
-        <button type="button" className={chip(!spinCamera)} aria-pressed={!spinCamera} onClick={() => setSpinCamera((value) => !value)}>
-          {spinCamera ? 'Остановить камеру' : 'Крутить камеру'}
-        </button>
-      </div>
+
       <p className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#071422] to-transparent px-4 pt-12 pb-3 text-xs text-slate-300">
         {mode === 'bohr'
           ? 'Кольца — ёмкости 2n². Электроны одного цвета, потому что модель Бора не знает s, p, d, f.'
@@ -131,7 +132,7 @@ export function ShellCloud({
         {diverge ? ' Жёлтое кольцо — уровень, где два счёта не совпали.' : ' На этом атоме суммы по n совпадают.'}
         <span className="mt-1 block text-slate-400">Движение электронов схематическое. Тяните сцену, чтобы повернуть.</span>
       </p>
-    </div>
+    </SceneFrame>
   )
 }
 

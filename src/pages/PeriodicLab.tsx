@@ -32,9 +32,9 @@ export function PeriodicLab() {
     <section className="flex min-h-full flex-col xl:h-full xl:min-h-0 xl:overflow-hidden">
       <LabFlow labPath="/lab/periodic" />
       <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="overflow-auto px-5 py-5">
+      <div className="min-w-0 px-5 xl:overflow-auto py-5">
         <Kicker>Периодическая таблица</Kicker>
-        <div className="mt-3 flex items-end justify-between gap-4">
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <h1 className="font-sans text-3xl text-primary">Свойства вдоль Z</h1>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -47,7 +47,7 @@ export function PeriodicLab() {
         </div>
         <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
           {compare === undefined
-            ? 'Щелчок выбирает элемент. Цвет клетки — блок, не «тип вещества».'
+            ? 'Выберите элемент, чтобы открыть его свойства. На узком экране таблицу можно прокручивать по горизонтали.'
             : 'Сравнение включено: щелчок меняет второй элемент и не трогает первый. Чтобы сменить первый, выключите сравнение.'}
         </p>
         <div className="mt-4 overflow-x-auto">
@@ -55,7 +55,10 @@ export function PeriodicLab() {
             <PeriodicTable selected={z} compare={compare} onSelect={select} />
           </div>
         </div>
-        <div className="mt-6 grid grid-cols-[160px_220px_minmax(0,1fr)] items-end gap-4">
+        {element && <a href="#element-properties" className="mt-3 inline-block rounded-md border border-border bg-card px-3 py-2 text-sm text-primary xl:hidden">
+          Свойства · {element.symbol}{other ? ` и ${other.symbol}` : ''} ↓
+        </a>}
+        <div className="mt-6 grid grid-cols-[minmax(4rem,0.5fr)_minmax(0,1.5fr)] items-end gap-4">
           <label className="text-sm">
             Период
             <select className="mt-1 h-10 w-full border border-border bg-card px-2" value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
@@ -74,13 +77,13 @@ export function PeriodicLab() {
               <option value="en">Электроотрицательность</option>
             </select>
           </label>
-          <p className="pb-2 text-xs text-muted-foreground">На графике 6-го и 7-го периодов между 2-й и 4-й группой оставлен промежуток: там стоят лантаноиды или актиноиды, и они не нарисованы столбцами.</p>
+          {period >= 6 && <p className="col-span-full pb-2 text-sm text-muted-foreground">На графике 6-го и 7-го периодов между 2-й и 4-й группой оставлен промежуток: там стоят лантаноиды или актиноиды, и они не нарисованы столбцами.</p>}
         </div>
         <div className="mt-3">
           <TrendChart period={period} property={property} selected={z} />
         </div>
       </div>
-      <aside className="overflow-auto border-l border-border px-5 py-5">
+      <aside id="element-properties" className="overflow-auto border-l border-border px-5 py-5">
         {element ? <ElementCard zLabel="Выбран" elementZ={element.z} /> : null}
         {other ? (
           <div className="mt-6 border-t border-border pt-4">

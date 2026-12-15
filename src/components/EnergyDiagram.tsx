@@ -97,18 +97,18 @@ function Arrow({ from, to, up }: { from: number; to: number; up: boolean }) {
 export function SpectrumBar({ lines, activeNm, onDark = false }: { lines: Transition[]; activeNm?: number; onDark?: boolean }) {
   const finite = lines.filter((line) => Number.isFinite(line.wavelengthNm) && line.wavelengthNm > 0)
   if (finite.length === 0) {
-    return <p className={`px-2 py-3 text-sm ${onDark ? 'text-slate-300' : 'text-muted-foreground'}`}>Фотона нет: выбранные уровни совпадают.</p>
+    return <p className={`px-2 py-3 text-sm ${onDark ? 'text-slate-300' : 'text-muted-foreground'}`}>В выбранном диапазоне уровней нет спектральных линий.</p>
   }
   const lo = Math.min(...finite.map((line) => line.wavelengthNm))
   const hi = Math.max(...finite.map((line) => line.wavelengthNm))
   const pad = Math.max(12, (hi - lo) * 0.18)
   const min = Math.max(1, lo - pad)
   const max = hi + pad
-  const xOf = (nm: number) => 36 + ((nm - min) / (max - min)) * 640
+  const xOf = (nm: number) => 20 + ((nm - min) / (max - min)) * 380
   const visibleLo = Math.max(min, 380)
   const visibleHi = Math.min(max, 750)
   const showVisible = visibleHi - visibleLo > 8
-  const visible = finite
+  const visible = [...finite].sort((a, b) => a.wavelengthNm - b.wavelengthNm)
   const rows = new Array(visible.length).fill(0)
   const lastX = [-80, -80]
   visible.forEach((line, index) => {
@@ -127,8 +127,8 @@ export function SpectrumBar({ lines, activeNm, onDark = false }: { lines: Transi
   })
 
   return (
-    <svg viewBox="0 0 720 118" className="w-full" role="img" aria-label={`Линии серии ${finite[0].series}. Шкала от ${min.toFixed(0)} до ${max.toFixed(0)} нм.`}>
-      <rect x="36" y="34" width="640" height="16" fill="#0f172a" />
+    <svg viewBox="0 0 420 110" className="mx-auto max-h-32 w-full" role="img" aria-label={`Линии серии ${finite[0].series}. Шкала от ${min.toFixed(0)} до ${max.toFixed(0)} нм.`}>
+      <rect x="20" y="34" width="380" height="16" fill="#0f172a" />
       {showVisible ? <rect x={xOf(visibleLo)} y="34" width={xOf(visibleHi) - xOf(visibleLo)} height="16" fill="#334155" /> : null}
       {visible.map((line, index) => {
         const x = xOf(line.wavelengthNm)
@@ -139,20 +139,20 @@ export function SpectrumBar({ lines, activeNm, onDark = false }: { lines: Transi
           <g key={`${line.lower}-${line.upper}`}>
             <line x1={x} y1={active ? 18 : 26} x2={x} y2="54" stroke={color.visible ? color.hex : '#94a3b8'} strokeWidth={active ? 3 : 1.5} />
             {row >= 0 ? (
-              <text x={x} y={row === 0 ? 72 : 88} textAnchor="middle" fill={active ? (onDark ? '#f8fafc' : '#0f172a') : onDark ? '#cbd5e1' : '#334155'} fontSize="11" fontFamily="Roboto Mono, monospace">
+              <text x={x} y={row === 0 ? 72 : 88} textAnchor="middle" fill={active ? (onDark ? '#f8fafc' : '#0f172a') : onDark ? '#cbd5e1' : '#334155'} fontSize="14" fontFamily="Roboto Mono, monospace">
                 {line.upper}→{line.lower}
               </text>
             ) : null}
           </g>
         )
       })}
-      <text x="36" y="110" fill={onDark ? '#94a3b8' : '#475569'} fontSize="11" fontFamily="Roboto Mono, monospace">
+      <text x="20" y="105" fill={onDark ? '#94a3b8' : '#475569'} fontSize="14" fontFamily="Roboto Mono, monospace">
         {min >= 100 ? min.toFixed(0) : min.toFixed(1)} нм
       </text>
-      <text x="360" y="110" textAnchor="middle" fill={onDark ? '#94a3b8' : '#475569'} fontSize="11" fontFamily="Roboto Mono, monospace">
-        {showVisible ? 'светлая полоса — видимый свет 380–750' : 'все линии вне видимого окна'}
+      <text x="210" y="105" textAnchor="middle" fill={onDark ? '#94a3b8' : '#475569'} fontSize="14" fontFamily="Roboto Mono, monospace">
+        {showVisible ? 'Видимый свет 380–750 нм' : 'Вне видимого диапазона'}
       </text>
-      <text x="676" y="110" textAnchor="end" fill={onDark ? '#94a3b8' : '#475569'} fontSize="11" fontFamily="Roboto Mono, monospace">
+      <text x="400" y="105" textAnchor="end" fill={onDark ? '#94a3b8' : '#475569'} fontSize="14" fontFamily="Roboto Mono, monospace">
         {max >= 100 ? max.toFixed(0) : max.toFixed(1)} нм
       </text>
     </svg>

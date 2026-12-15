@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { bohrShells } from '../../physics/electrons'
 import { useReducedMotion } from '../useReducedMotion'
 import { anyId, createLiveSet, electronCloudPosition, nucleonSpecs, reconcile, settle, type LiveSet } from './liveParticles'
+import { SceneFrame } from './SceneFrame'
 import { StageView } from './StageView'
 import { nucleusRadius } from './nucleons'
 
@@ -35,7 +36,17 @@ export function NucleusView({
   const distance = focus === 'core' ? Math.max(core * 5.5, 1.6) : cloud * 2.55
 
   return (
-    <div className="relative h-full w-full">
+    <SceneFrame controls={!quiet && <>
+          <button type="button" className={chip(focus === 'atom')} aria-pressed={focus === 'atom'} onClick={() => setFocus('atom')}>
+            Весь атом
+          </button>
+          <button type="button" className={chip(focus === 'core')} aria-pressed={focus === 'core'} onClick={() => setFocus('core')}>
+            Крупно ядро
+          </button>
+          <button type="button" className={chip(!spinCamera)} aria-pressed={!spinCamera} onClick={() => setSpinCamera((value) => !value)}>
+            {spinCamera ? 'Пауза' : 'Вращать'}
+          </button>
+      </>}>
       <StageView
         label="Трёхмерное ядро и электронное облако. Левая кнопка вращает, колёсико меняет масштаб. Ядро увеличено относительно облака."
         resetKey="nucleus"
@@ -76,19 +87,6 @@ export function NucleusView({
           model.glow.visible = counts.protons + counts.neutrons > 0
         }}
       />
-      {quiet ? null : (
-        <div className="absolute top-4 right-4 z-10 flex flex-wrap justify-end gap-2">
-          <button type="button" className={chip(focus === 'atom')} aria-pressed={focus === 'atom'} onClick={() => setFocus('atom')}>
-            Весь атом
-          </button>
-          <button type="button" className={chip(focus === 'core')} aria-pressed={focus === 'core'} onClick={() => setFocus('core')}>
-            Крупно ядро
-          </button>
-          <button type="button" className={chip(!spinCamera)} aria-pressed={!spinCamera} onClick={() => setSpinCamera((value) => !value)}>
-            {spinCamera ? 'Остановить камеру' : 'Крутить камеру'}
-          </button>
-        </div>
-      )}
       <p className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#071422] to-transparent px-4 pt-8 pb-3 text-xs text-slate-300">
         {quiet
           ? 'Красный — протон, серый — нейтрон, синие точки — электроны. Тяните, чтобы повернуть.'
@@ -97,7 +95,7 @@ export function NucleusView({
             : 'Синяя дымка — все электроны сразу, без деления на оболочки. Ядро увеличено, иначе его не разглядеть. Оболочки по n — в следующей лаборатории.'}
         {quiet ? null : <span className="mt-1 block text-slate-400">Тяните, чтобы повернуть. Колёсико меняет масштаб.</span>}
       </p>
-    </div>
+    </SceneFrame>
   )
 }
 

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { SUBSHELLS, configuration, type Subshell } from '../../physics/electrons'
 import { hundBoxes, splitCore } from '../../physics/structure'
 import { useReducedMotion } from '../useReducedMotion'
+import { SceneFrame } from './SceneFrame'
 import { StageView, type StageFrame } from './StageView'
 
 const POS = 0x2563eb
@@ -136,7 +137,7 @@ function addSubshell(content: THREE.Group, fill: Subshell, glow: THREE.MeshStand
   })
 }
 
-export function StructureCloud({ z }: { z: number }) {
+export function StructureCloud({ z, preview = false }: { z: number; preview?: boolean }) {
   const reduced = useReducedMotion()
   const [scope, setScope] = useState<'valence' | 'all'>('valence')
   const [spinCamera, setSpinCamera] = useState(true)
@@ -148,12 +149,22 @@ export function StructureCloud({ z }: { z: number }) {
   const hasF = detailed.some((item) => item.l === 3 && item.electrons > 0)
 
   return (
-    <div className="relative h-full w-full">
+    <SceneFrame controls={!preview && <>
+          <button type="button" className={chip(scope === 'valence')} aria-pressed={scope === 'valence'} onClick={() => setScope('valence')}>
+          Валентные
+        </button>
+        <button type="button" className={chip(scope === 'all')} aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
+          Все оболочки
+        </button>
+        <button type="button" className={chip(!spinCamera)} aria-pressed={!spinCamera} onClick={() => setSpinCamera((value) => !value)}>
+          {spinCamera ? 'Пауза' : 'Вращать'}
+        </button>
+      </>}>
       <StageView
         label="Занятые орбитали нейтрального атома. Синяя и янтарная доли — знак волновой функции. Голубая и розовая точки — спины электронов одной орбитали. Сцену можно вращать."
         resetKey={`${z}:${scope}`}
         frameKey={scope}
-        distance={reach(outerN) * 1.85}
+        distance={reach(outerN) * 3.2}
         reduced={reduced}
         autoRotate={spinCamera}
         build={(content) => {
@@ -183,28 +194,16 @@ export function StructureCloud({ z }: { z: number }) {
           for (const material of glow.current) material.emissiveIntensity = pulse
         }}
       />
-      <div className="pointer-events-none absolute top-4 left-4 z-10 max-w-sm">
-        <p className="text-xs tracking-[0.16em] text-slate-300 uppercase">Электронное строение</p>
-        <h1 className="font-sans text-2xl text-white">Орбитали, которые заняты</h1>
-      </div>
-      <div className="absolute top-4 right-4 z-10 flex max-w-md flex-wrap justify-end gap-2">
-        <button type="button" className={chip(scope === 'valence')} aria-pressed={scope === 'valence'} onClick={() => setScope('valence')}>
-          Валентные
-        </button>
-        <button type="button" className={chip(scope === 'all')} aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
-          Все оболочки
-        </button>
-        <button type="button" className={chip(!spinCamera)} aria-pressed={!spinCamera} onClick={() => setSpinCamera((value) => !value)}>
-          {spinCamera ? 'Остановить камеру' : 'Крутить камеру'}
-        </button>
-      </div>
+      {!preview && <>
+
       <p className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#071422] to-transparent px-4 pt-12 pb-3 text-xs text-slate-300">
         Синяя и янтарная доли — знак ψ, не заряд и не два электрона. Голубая точка — спин вверх, розовая — вниз, оба в одной орбитали.
         Серый шар — остов. Красная точка в центре — ядро, не в масштабе.
         {hasF ? ' f-электроны свёрнуты в фиолетовое облако: семь отдельных форм смотрите в лаборатории орбиталей.' : ''}
         <span className="mt-1 block text-slate-400">Размер растёт как n², как боровский радиус. Это схема угловой формы, не точная |ψ|². Тяните, чтобы повернуть.</span>
       </p>
-    </div>
+      </>}
+    </SceneFrame>
   )
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
@@ -42,6 +42,7 @@ export function StageView({
   autoRotate,
   build,
   onFrame,
+  fallback,
 }: {
   label: string
   resetKey: string
@@ -51,8 +52,10 @@ export function StageView({
   reduced: boolean
   autoRotate: boolean
   build: (content: THREE.Group) => void
+  fallback?: ReactNode
   onFrame?: (frame: StageFrame) => void
 }) {
+  const [unavailable, setUnavailable] = useState(false)
   const hostRef = useRef<HTMLDivElement>(null)
   const api = useRef<StageApi | null>(null)
   const buildRef = useRef(build)
@@ -70,7 +73,13 @@ export function StageView({
   useEffect(() => {
     const host = hostRef.current
     if (!host) return
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+    } catch {
+      setUnavailable(true)
+      return
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setClearColor(0x071422, 1)
     renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -112,6 +121,7 @@ export function StageView({
       renderer.domElement.style.width = '100%'
       renderer.domElement.style.height = '100%'
       camera.aspect = width / height
+      camera.zoom = Math.min(1, camera.aspect)
       camera.updateProjectionMatrix()
     }
     resize()
@@ -177,5 +187,5 @@ export function StageView({
     stage.controls.update()
   }, [viewKey])
 
-  return <div ref={hostRef} className="absolute inset-0" role="img" aria-label={label} />
+  return <div ref={hostRef} className="absolute inset-0 grid place-items-center" role="img" aria-label={label}>{unavailable && (fallback ?? <span className="px-4 text-center text-sm text-slate-300">Для 3D-модели требуется WebGL 2.</span>)}</div>
 }
