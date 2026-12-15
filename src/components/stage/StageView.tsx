@@ -36,6 +36,7 @@ function clearGroup(group: THREE.Group) {
 export function StageView({
   label,
   resetKey,
+  frameKey,
   distance,
   reduced,
   autoRotate,
@@ -44,6 +45,8 @@ export function StageView({
 }: {
   label: string
   resetKey: string
+  /** Смена этого ключа заново ставит камеру. Пересборка модели сама по себе зум не трогает. */
+  frameKey?: string
   distance: number
   reduced: boolean
   autoRotate: boolean
@@ -56,10 +59,13 @@ export function StageView({
   const frameRef = useRef(onFrame)
   const reducedRef = useRef(reduced)
   const rotateRef = useRef(autoRotate)
+  const distanceRef = useRef(distance)
+  const viewKey = frameKey ?? resetKey
   buildRef.current = build
   frameRef.current = onFrame
   reducedRef.current = reduced
   rotateRef.current = autoRotate
+  distanceRef.current = distance
 
   useEffect(() => {
     const host = hostRef.current
@@ -117,14 +123,20 @@ export function StageView({
       const dt = Math.min(0.05, clock.getDelta())
       const time = clock.elapsedTime
       const calm = reducedRef.current
-      if (!calm) {
+      const spinning = rotateRef.current && !calm
+      if (spinning) {
         content.traverse((node) => {
           const speed = node.userData.spin as number | undefined
           if (speed) node.rotation.y += dt * speed
         })
+      } else if (controls.autoRotate) {
+        // С демпфированием остаток поворота копится, пока автоповорот включён,
+        // и после выключения камера ещё долго докручивается.
+        const leftover = (controls as OrbitControls & { _sphericalDelta?: { set: (radius: number, phi: number, theta: number) => void } })._sphericalDelta
+        leftover?.set(0, 0, 0)
       }
       frameRef.current?.({ time, dt, reduced: calm })
-      controls.autoRotate = rotateRef.current && !calm
+      controls.autoRotate = spinning
       controls.update()
       renderer.render(scene, camera)
       frame = requestAnimationFrame(animate)
@@ -154,7 +166,7 @@ export function StageView({
   useEffect(() => {
     const stage = api.current
     if (!stage) return
-    const span = Math.max(distance, 1.4)
+    const span = Math.max(distanceRef.current, 1.4)
     stage.camera.position.set(span * 0.78, span * 0.42, span * 0.7)
     stage.camera.near = Math.max(0.02, span / 90)
     stage.camera.far = span * 14
@@ -163,7 +175,7 @@ export function StageView({
     stage.controls.minDistance = span * 0.18
     stage.controls.maxDistance = span * 3.4
     stage.controls.update()
-  }, [distance, resetKey])
+  }, [viewKey])
 
   return <div ref={hostRef} className="absolute inset-0" role="img" aria-label={label} />
 }

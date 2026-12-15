@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import * as THREE from 'three'
 import { bohrShells } from '../../physics/electrons'
 import { useReducedMotion } from '../useReducedMotion'
+import { anyId, createLiveSet, electronCloudPosition, nucleonSpecs, reconcile, settle, type LiveSet } from './liveParticles'
 import { StageView } from './StageView'
-import { addNucleus, nucleusRadius } from './nucleons'
+import { nucleusRadius } from './nucleons'
 
 function cloudRadius(protons: number, neutrons: number, electrons: number): number {
   const core = nucleusRadius(Math.max(0, protons) + Math.max(0, neutrons))
@@ -26,63 +27,53 @@ export function NucleusView({
   const reduced = useReducedMotion()
   const [focus, setFocus] = useState<'atom' | 'core'>('atom')
   const [spinCamera, setSpinCamera] = useState(true)
+  const modelRef = useRef<NucleusModel | null>(null)
+  const countsRef = useRef({ protons, neutrons, electrons, focus })
+  countsRef.current = { protons, neutrons, electrons, focus }
   const core = nucleusRadius(Math.max(0, protons) + Math.max(0, neutrons))
   const cloud = cloudRadius(protons, neutrons, electrons)
   const distance = focus === 'core' ? Math.max(core * 5.5, 1.6) : cloud * 2.55
-  const key = `${protons}:${neutrons}:${electrons}:${focus}`
 
   return (
     <div className="relative h-full w-full">
       <StageView
         label="Трёхмерное ядро и электронное облако. Левая кнопка вращает, колёсико меняет масштаб. Ядро увеличено относительно облака."
-        resetKey={key}
+        resetKey="nucleus"
+        frameKey={focus}
         distance={distance}
         reduced={reduced}
         autoRotate={spinCamera}
         build={(content) => {
-          const nucleus = new THREE.Group()
-          nucleus.userData.spin = 0.18
-          addNucleus(nucleus, protons, neutrons)
-          content.add(nucleus)
-          if (electrons <= 0 || focus === 'core') return
-          const radius = cloudRadius(protons, neutrons, electrons)
-          const haze = new THREE.Mesh(
-            new THREE.SphereGeometry(radius, 48, 32),
-            new THREE.MeshStandardMaterial({
-              color: 0x3b82f6,
-              emissive: 0x1d4ed8,
-              emissiveIntensity: 0.35,
-              transparent: true,
-              opacity: 0.1,
-              roughness: 0.2,
-              depthWrite: false,
-            }),
-          )
-          content.add(haze)
-          const shell = new THREE.Group()
-          shell.userData.spin = 0.35
-          const count = Math.min(electrons, 160)
-          const geometry = new THREE.SphereGeometry(Math.max(0.035, 0.07 - count * 0.00025), 12, 10)
-          const material = new THREE.MeshStandardMaterial({
-            color: 0xdbeafe,
-            emissive: 0x60a5fa,
-            emissiveIntensity: 0.85,
-            roughness: 0.25,
-          })
-          const dots = new THREE.InstancedMesh(geometry, material, count)
-          const dummy = new THREE.Object3D()
+          modelRef.current = createNucleusModel(content)
+        }}
+        onFrame={(frame) => {
+          const model = modelRef.current
+          if (!model) return
+          const counts = countsRef.current
+          const count = Math.min(Math.max(0, counts.electrons), 160)
+          const radius = cloudRadius(counts.protons, counts.neutrons, count)
+          const scale = Math.max(0.035, 0.07 - count * 0.00025)
+          const specs = nucleonSpecs(counts.protons, counts.neutrons, model.nucleus)
           for (let index = 0; index < count; index += 1) {
-            const y = count === 1 ? 0 : 1 - (2 * (index + 0.5)) / count
-            const ring = Math.sqrt(Math.max(0, 1 - y * y))
-            const theta = index * Math.PI * (3 - Math.sqrt(5))
-            const layer = radius * (0.72 + 0.22 * ((index * 17) % 5) / 4)
-            dummy.position.set(Math.cos(theta) * ring * layer, y * layer, Math.sin(theta) * ring * layer)
-            dummy.updateMatrix()
-            dots.setMatrixAt(index, dummy.matrix)
+            specs.push({
+              id: `e${index}`,
+              kind: 'electron',
+              position: electronCloudPosition(index, count, radius),
+              scale,
+              parent: model.shell,
+            })
           }
-          dots.instanceMatrix.needsUpdate = true
-          shell.add(dots)
-          content.add(shell)
+          const glide = settle(frame, model.particles.primed)
+          reconcile(model.particles, specs, frame)
+          const showCloud = counts.focus !== 'core'
+          model.shell.visible = showCloud
+          model.haze.visible = showCloud && (count > 0 || anyId(model.particles, 'e'))
+          model.scratch.set(radius, radius, radius)
+          model.haze.scale.lerp(model.scratch, glide)
+          const glowRadius = nucleusRadius(Math.max(0, counts.protons) + Math.max(0, counts.neutrons)) * 1.08
+          model.scratch.set(glowRadius, glowRadius, glowRadius)
+          model.glow.scale.lerp(model.scratch, glide)
+          model.glow.visible = counts.protons + counts.neutrons > 0
         }}
       />
       {quiet ? null : (
@@ -108,6 +99,43 @@ export function NucleusView({
       </p>
     </div>
   )
+}
+
+type NucleusModel = {
+  nucleus: THREE.Group
+  shell: THREE.Group
+  haze: THREE.Mesh
+  glow: THREE.Mesh
+  particles: LiveSet
+  scratch: THREE.Vector3
+}
+
+function createNucleusModel(content: THREE.Group): NucleusModel {
+  const nucleus = new THREE.Group()
+  nucleus.userData.spin = 0.18
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 24, 18),
+    new THREE.MeshBasicMaterial({ color: 0xe25b45, transparent: true, opacity: 0.08, depthWrite: false }),
+  )
+  nucleus.add(glow)
+  content.add(nucleus)
+  const shell = new THREE.Group()
+  shell.userData.spin = 0.35
+  content.add(shell)
+  const haze = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 48, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0x3b82f6,
+      emissive: 0x1d4ed8,
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.1,
+      roughness: 0.2,
+      depthWrite: false,
+    }),
+  )
+  content.add(haze)
+  return { nucleus, shell, haze, glow, particles: createLiveSet(), scratch: new THREE.Vector3() }
 }
 
 function chip(active: boolean) {

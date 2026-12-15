@@ -45,14 +45,14 @@ export function NuclidePlate({
         </figcaption>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs tracking-[0.14em] text-muted-foreground uppercase">Этот нуклид</p>
           <p className="font-mono text-2xl text-primary">{massNumber}</p>
           <p className="text-xs text-muted-foreground">A = Z + N, нуклоны этого ядра</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs tracking-[0.14em] text-muted-foreground uppercase">Элемент в таблице</p>
-          <p className="font-mono text-2xl text-primary">{atomicWeight ?? '—'}</p>
+          <p className="font-mono text-lg leading-tight break-all text-primary">{atomicWeight ?? '—'}</p>
           <p className="text-xs text-muted-foreground">
             {weightIsMixture ? 'атомный вес смеси изотопов, не масса этого ядра' : 'в справочнике нет стандартного атомного веса'}
           </p>

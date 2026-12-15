@@ -152,6 +152,7 @@ export function StructureCloud({ z }: { z: number }) {
       <StageView
         label="Занятые орбитали нейтрального атома. Синяя и янтарная доли — знак волновой функции. Голубая и розовая точки — спины электронов одной орбитали. Сцену можно вращать."
         resetKey={`${z}:${scope}`}
+        frameKey={scope}
         distance={reach(outerN) * 1.85}
         reduced={reduced}
         autoRotate={spinCamera}

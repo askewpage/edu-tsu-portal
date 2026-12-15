@@ -33,11 +33,16 @@ export function nucleusRadius(count: number): number {
   return 0.12 * 1.65 * Math.cbrt(count)
 }
 
+export function nucleonDot(count: number, radius: number): number {
+  if (count <= 0) return 0.08
+  return Math.max(0.045, Math.min(0.12, (radius / Math.cbrt(count)) * 0.72))
+}
+
 export function addNucleus(content: THREE.Group, protons: number, neutrons: number): number {
   const kinds = nucleonKinds(protons, neutrons)
   const radius = nucleusRadius(kinds.length)
   if (kinds.length === 0) return radius
-  const dot = Math.max(0.045, Math.min(0.12, radius / Math.cbrt(kinds.length) * 0.72))
+  const dot = nucleonDot(kinds.length, radius)
   const dummy = new THREE.Object3D()
   const protonCount = kinds.filter(Boolean).length
   const neutronCount = kinds.length - protonCount
