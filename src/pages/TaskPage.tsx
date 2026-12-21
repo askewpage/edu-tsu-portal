@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AtomStage } from '../components/AtomStage'
+import { NucleusView } from '../components/stage/NucleusView'
 import { StudyFlow } from '../components/StudyFlow'
-import { Button, Kicker, NumberField } from '../components/ui'
+import { Button, CompletionBadge, Kicker, NumberField } from '../components/ui'
 import { topicById } from '../data/topics'
 import { taskById, type Task } from '../data/tasks'
 import { gradeBuild, gradeConfig, gradeFill, gradeIdentify, gradeLevels, gradeQuantum, gradeSlater, gradeSymbol, gradeTransition, type Grade } from '../physics/grade'
@@ -40,33 +40,30 @@ function Workbench({ task }: { task: Task }) {
   const topic = topicById(task.topic)
   return (
     <div>
-    {topic ? <StudyFlow topic={topic} here="task" /> : null}
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-10 px-5 py-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:px-8">
+    <div className={`mx-auto px-5 py-6 lg:px-8 ${['build', 'identify'].includes(task.kind) ? '' : 'max-w-4xl'}`}>
       <div>
+        <Link to="/practice" className="mb-4 inline-block text-sm text-primary hover:underline">← Все задания</Link>
         <Kicker>
           Уровень {task.level} · попыток {saved?.attempts ?? 0}
         </Kicker>
-        <h1 className="mt-2 font-sans text-4xl text-primary">{task.title}</h1>
-        <p className="mt-4 max-w-2xl">{task.prompt}</p>
-        <div className="mt-6">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <h1 className="font-sans text-4xl text-primary">{task.title}</h1>
+          {saved?.ok ? <CompletionBadge /> : null}
+        </div>
+        <p className="mt-4 max-w-prose text-lg leading-relaxed">{task.prompt}</p>
+        <div className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-6">
           <TaskBody task={task} onGrade={publish} />
         </div>
         {grade ? (
-          <p ref={alertRef} tabIndex={-1} role="alert" className={`mt-6 border-l-4 pl-4 ${grade.ok ? 'border-accent' : 'border-destructive'}`}>
+          <p ref={alertRef} tabIndex={-1} role="alert" className={`mt-4 rounded border-l-4 p-4 ${grade.ok ? 'border-accent bg-emerald-50' : 'border-destructive bg-card'}`}>
             <span className="block font-sans text-xl">{grade.summary}</span>
-            <span className="text-sm text-muted-foreground">{grade.detail}</span>
+            <span className="mt-1 block">{grade.detail}</span>
           </p>
         ) : null}
       </div>
-      <aside className="border-border text-sm text-muted-foreground lg:border-l lg:pl-6">
-        <p>Ответ проверяется локально. После попытки виден разбор, а не только «верно» или «неверно».</p>
-        <Link to="/practice" className="mt-4 inline-block text-primary">
-          Все задания
-        </Link>
-        <p className="mt-4">Ответ закрывает тему. Полоса сверху ведёт к следующей.</p>
-      </aside>
+
     </div>
-    {topic && grade?.ok ? <StudyFlow topic={topic} here="task" /> : null}
+    {topic ? <StudyFlow topic={topic} here="task" /> : null}
     </div>
   )
 }
@@ -89,16 +86,16 @@ function BuildTask({ task, onGrade }: { task: Extract<Task, { kind: 'build' }>; 
   const [electrons, setElectrons] = useState(1)
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
-      <div className="grid gap-3">
+      <div className="grid content-start self-start gap-2">
         <NumberField label="Протоны" value={protons} min={0} max={118} onChange={setProtons} />
         <NumberField label="Нейтроны" value={neutrons} min={0} max={176} onChange={setNeutrons} />
         <NumberField label="Электроны" value={electrons} min={0} max={140} onChange={setElectrons} />
-        <Button tone="accent" onClick={() => onGrade(gradeBuild(protons, neutrons, electrons, task))}>
+        <Button tone="accent" className="w-fit justify-self-start" onClick={() => onGrade(gradeBuild(protons, neutrons, electrons, task))}>
           Проверить состав
         </Button>
       </div>
-      <div className="h-72 bg-viewport">
-        <AtomStage protons={protons} neutrons={neutrons} electrons={electrons} />
+      <div className="task-scene bg-viewport">
+        <NucleusView quiet protons={protons} neutrons={neutrons} electrons={electrons} />
       </div>
     </div>
   )
@@ -108,7 +105,7 @@ function IdentifyTask({ task, onGrade }: { task: Extract<Task, { kind: 'identify
   const [answer, setAnswer] = useState('')
   return (
     <form
-      className="max-w-md"
+      className="w-full"
       onSubmit={(event) => {
         event.preventDefault()
         onGrade(gradeIdentify(answer, task.protons))
@@ -120,10 +117,13 @@ function IdentifyTask({ task, onGrade }: { task: Extract<Task, { kind: 'identify
       <label className="mt-3 block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="symbol">
         Элемент
       </label>
-      <input id="symbol" value={answer} onChange={(event) => setAnswer(event.target.value)} className="mt-1 h-10 w-full border border-border bg-card px-3" />
-      <Button tone="accent" type="submit" className="mt-3">
+      <input id="symbol" value={answer} onChange={(event) => setAnswer(event.target.value)} className="mt-1 h-10 w-full max-w-md border border-border bg-card px-3" />
+      <Button tone="accent" type="submit" className="mt-3 flex w-fit justify-self-start">
         Проверить элемент
       </Button>
+      <div className="task-scene mt-4 bg-viewport">
+        <NucleusView quiet protons={task.protons} neutrons={task.neutrons} electrons={task.electrons} />
+      </div>
     </form>
   )
 }
@@ -141,7 +141,7 @@ function ConfigTask({ task, onGrade }: { task: Extract<Task, { kind: 'config' }>
         Конфигурация
       </label>
       <input id="config" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="1s2 2s2 2p4 или [He] 2s2 2p4" className="mt-1 h-10 w-full border border-border bg-card px-3" />
-      <Button tone="accent" type="submit" className="mt-3">
+      <Button tone="accent" type="submit" className="mt-3 flex w-fit justify-self-start">
         Проверить запись
       </Button>
     </form>
@@ -156,23 +156,23 @@ function FillTask({ task, onGrade }: { task: Extract<Task, { kind: 'fill' }>; on
   return (
     <div>
       <p className="text-sm text-muted-foreground">Щелчок по ячейке: пусто → ↑ → ↓ → пара ↑↓ → пусто.</p>
-      <div className="mt-3 flex gap-3">
+      <div className="mt-3 flex flex-wrap gap-2">
         {boxes.map((box, index) => (
           <button
             key={index}
             type="button"
-            aria-label={`Орбиталь ${index + 1} подоболочки ${task.subshell}`}
+            aria-label={`Орбиталь ${index + 1} подоболочки ${task.subshell}, ${['пусто', 'спин вверх', 'спин вниз', 'пара'][box]}`}
             onClick={() =>
               setBoxes((current) => current.map((item, itemIndex) => (itemIndex === index ? (((item + 1) % 4) as BoxState) : item)))
             }
-            className="flex h-16 w-16 items-center justify-center border border-border bg-card text-lg hover:bg-muted"
+            className="flex h-14 w-14 items-center justify-center border border-border bg-card text-lg hover:bg-muted"
           >
             {box === 0 ? '' : box === 1 ? '↑' : box === 2 ? '↓' : '↑↓'}
           </button>
         ))}
       </div>
       <p className="mt-2 text-xs text-muted-foreground">Все стрелки можно перевернуть: проверка смотрит, что неспаренные спины параллельны, а не то, что они смотрят вверх.</p>
-      <Button tone="accent" className="mt-3" onClick={() => onGrade(gradeFill(boxes, task.electrons))}>
+      <Button tone="accent" className="mt-3 flex w-fit justify-self-start" onClick={() => onGrade(gradeFill(boxes, task.electrons))}>
         Проверить раскладку
       </Button>
     </div>
@@ -186,7 +186,7 @@ function QuantumTask({ task, onGrade }: { task: Extract<Task, { kind: 'quantum' 
   const [ms, setMs] = useState('0.5')
   return (
     <form
-      className="grid max-w-xl grid-cols-4 gap-3"
+      className="grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-4"
       onSubmit={(event) => {
         event.preventDefault()
         onGrade(gradeQuantum({ n: Number(n), l: Number(l), ml: Number(ml), ms: Number(ms) }, task, task.label))
@@ -195,7 +195,7 @@ function QuantumTask({ task, onGrade }: { task: Extract<Task, { kind: 'quantum' 
       {[['n', n, setN], ['l', l, setL], ['mₗ', ml, setMl]].map(([label, value, setter]) => (
         <label key={String(label)} className="text-xs tracking-[0.12em] text-muted-foreground uppercase">
           {label as string}
-          <input value={value as string} onChange={(event) => (setter as (value: string) => void)(event.target.value)} className="mt-1 h-10 w-full border border-border bg-card px-2 normal-case" />
+          <input required value={value as string} onChange={(event) => (setter as (value: string) => void)(event.target.value)} className="mt-1 h-10 w-full border border-border bg-card px-2 normal-case" />
         </label>
       ))}
       <label className="text-xs tracking-[0.12em] text-muted-foreground uppercase">
@@ -205,7 +205,7 @@ function QuantumTask({ task, onGrade }: { task: Extract<Task, { kind: 'quantum' 
           <option value="-0.5">−1/2</option>
         </select>
       </label>
-      <Button tone="accent" type="submit" className="col-span-4 mt-2 w-fit">
+      <Button tone="accent" type="submit" className="col-span-full mt-2 w-fit justify-self-start">
         Проверить набор
       </Button>
     </form>
@@ -216,10 +216,10 @@ function LevelsTask({ task, onGrade }: { task: Extract<Task, { kind: 'levels' }>
   const [nInitial, setNInitial] = useState(1)
   const [nFinal, setNFinal] = useState(1)
   return (
-    <div className="grid max-w-md grid-cols-2 gap-3">
+    <div className="grid max-w-md grid-cols-2 gap-2">
       <NumberField label="Начальный n" value={nInitial} min={1} max={8} onChange={setNInitial} />
       <NumberField label="Конечный n" value={nFinal} min={1} max={8} onChange={setNFinal} />
-      <Button tone="accent" className="col-span-2 w-fit" onClick={() => onGrade(gradeLevels(nInitial, nFinal, task.nInitial, task.nFinal))}>
+      <Button tone="accent" className="col-span-2 w-fit justify-self-start" onClick={() => onGrade(gradeLevels(nInitial, nFinal, task.nInitial, task.nFinal))}>
         Проверить переход
       </Button>
     </div>
@@ -242,8 +242,8 @@ function SlaterTask({ task, onGrade }: { task: Extract<Task, { kind: 'slater' }>
       <label className="mt-3 block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="zeff">
         Ответ, {task.unit}
       </label>
-      <input id="zeff" value={text} onChange={(event) => setText(event.target.value)} className="mt-1 h-10 w-48 border border-border bg-card px-3" />
-      <Button tone="accent" type="submit" className="mt-3">
+      <input required id="zeff" value={text} onChange={(event) => setText(event.target.value)} className="mt-1 h-10 w-48 border border-border bg-card px-3" />
+      <Button tone="accent" type="submit" className="mt-3 flex w-fit justify-self-start">
         Проверить Zeff
       </Button>
     </form>
@@ -261,10 +261,10 @@ function SymbolTask({ task, onGrade }: { task: Extract<Task, { kind: 'symbol' }>
       }}
     >
       <label className="block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="choice">
-        Элемент
+        Ответ
       </label>
       <input id="choice" value={answer} onChange={(event) => setAnswer(event.target.value)} className="mt-1 h-10 w-full border border-border bg-card px-3" />
-      <Button tone="accent" type="submit" className="mt-3">
+      <Button tone="accent" type="submit" className="mt-3 flex w-fit justify-self-start">
         Проверить выбор
       </Button>
     </form>
@@ -285,8 +285,8 @@ function NumericTask({ task, onGrade }: { task: Extract<Task, { kind: 'numeric' 
       <label className="block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="value">
         Ответ, {task.unit}
       </label>
-      <input id="value" value={text} onChange={(event) => setText(event.target.value)} className="mt-1 h-10 w-48 border border-border bg-card px-3" />
-      <Button tone="accent" type="submit" className="mt-3">
+      <input required id="value" value={text} onChange={(event) => setText(event.target.value)} className="mt-1 h-10 w-48 border border-border bg-card px-3" />
+      <Button tone="accent" type="submit" className="mt-3 flex w-fit justify-self-start">
         Проверить число
       </Button>
     </form>

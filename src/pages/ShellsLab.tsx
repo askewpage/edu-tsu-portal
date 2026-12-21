@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AtomStage } from '../components/AtomStage'
-import { LabFlow } from '../components/StudyFlow'
-import { ElementSelect, Kicker, NumberField } from '../components/ui'
+import { ShellCloud } from '../components/stage/ShellCloud'
+import { LabWorkspace } from '../components/LabWorkspace'
+import { ElementSelect, NumberField } from '../components/ui'
 import { elementOf } from '../data/elements'
-import { SUBSHELLS, bohrShells, configuration, formatConfig, principalShells, shorthand, slaterShielding, type PrincipalShell, type Subshell } from '../physics/electrons'
+import { SUBSHELLS, bohrShells, configuration, formatConfig, principalShells, shorthand, type PrincipalShell, type Subshell } from '../physics/electrons'
 import { schematicMassNumber } from '../physics/nucleus'
 import { hundBoxes, splitCore } from '../physics/structure'
 import { useProgress } from '../progress/ProgressContext'
@@ -13,72 +13,75 @@ export function ShellsLab() {
   const { openLab } = useProgress()
   const [z, setZ] = useState(21)
   const [electrons, setElectrons] = useState(21)
-  const [orbital, setOrbital] = useState('4s')
   const [compare, setCompare] = useState(false)
+  const [mode, setMode] = useState<'bohr' | 'config'>('config')
   const [z2, setZ2] = useState(26)
   useEffect(() => {
     openLab('shells')
   }, [openLab])
 
   return (
-    <section className="flex min-h-full flex-col xl:h-full xl:min-h-0 xl:overflow-hidden">
-      <LabFlow labPath="/lab/shells" />
-      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)]">
-      <div className="min-h-0 overflow-auto border-border px-6 py-6 xl:border-r">
-        <Kicker>Оболочки</Kicker>
-        <h1 className="mt-2 font-sans text-3xl text-primary">Два разных счёта</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Карточка — запись химика. Рисунок справа — кольца Бора по 2n². У скандия они расходятся: Бор кладёт на M одиннадцать электронов, конфигурация [Ar] 4s² 3d¹ — девять на n = 3 и два на n = 4.
-        </p>
-        <ChemistPlate z={z} electrons={electrons} />
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className="h-9 border border-border px-3 text-sm hover:bg-muted" onClick={() => { setZ(21); setElectrons(21) }}>
-            Скандий: счёты расходятся
-          </button>
-          <button type="button" className="h-9 border border-border px-3 text-sm hover:bg-muted" onClick={() => { setZ(8); setElectrons(8) }}>
-            Кислород: счёты совпадают
-          </button>
+    <LabWorkspace
+      path="/lab/shells"
+      name="Электронные оболочки"
+      title="Сравните два способа заполнения"
+      introduction="Переключите модель скандия. Счёт по ёмкости 2n² даёт 11 электронов на третьем уровне, конфигурация — девять на третьем и два на четвёртом."
+      scene={(
+        <div className={`grid h-full bg-viewport ${compare ? 'shell-comparison sm:grid-cols-2' : 'grid-cols-1'}`}>
+          <StagePane z={z} electrons={electrons} mode={mode} />
+          {compare ? <StagePane z={z2} electrons={z2} mode={mode} /> : null}
         </div>
-        <div className="mt-4">
-          <ElementSelect
-            z={z}
-            onChange={(next) => {
-              setZ(next)
-              setElectrons(next)
-            }}
-          />
-        </div>
-        <div className="mt-4">
-          <NumberField label="Электроны" value={electrons} min={0} max={140} onChange={setElectrons} />
-        </div>
-        <button type="button" className="mt-3 text-sm text-primary" onClick={() => setElectrons(z)}>
-          Вернуть нейтральный атом
+      )}
+    >
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" className="h-9 border border-border px-3 text-sm hover:bg-muted" onClick={() => { setZ(21); setElectrons(21) }}>
+          Скандий: счёты расходятся
         </button>
-        <label className="mt-4 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} />
-          Сравнить со вторым нейтральным элементом
-        </label>
-        {compare ? (
-          <div className="mt-3">
-            <ElementSelect z={z2} label="Второй элемент, нейтральный" onChange={setZ2} />
-            <p className="mt-2 text-xs text-muted-foreground">Число электронов первого атома на второй не переносится.</p>
-          </div>
-        ) : null}
-        {compare ? <ChemistPlate z={z2} electrons={z2} compared /> : null}
-        <Shielding z={z} electrons={electrons} orbital={orbital} onOrbital={setOrbital} />
+        <button type="button" className="h-9 border border-border px-3 text-sm hover:bg-muted" onClick={() => { setZ(8); setElectrons(8) }}>
+          Кислород: счёты совпадают
+        </button>
+        <button type="button" aria-pressed={mode === 'bohr'} className={modeChip(mode === 'bohr')} onClick={() => setMode('bohr')}>
+          Счёт Бора
+        </button>
+        <button type="button" aria-pressed={mode === 'config'} className={modeChip(mode === 'config')} onClick={() => setMode('config')}>
+          Счёт конфигурации
+        </button>
       </div>
-      <div className={`grid min-h-[520px] bg-viewport xl:min-h-0 ${compare ? 'xl:grid-cols-2' : 'grid-cols-1'}`}>
-        <StagePane z={z} electrons={electrons} />
-        {compare ? <StagePane z={z2} electrons={z2} /> : null}
+      <div className="mt-4">
+        <ElementSelect
+          z={z}
+          onChange={(next) => {
+            setZ(next)
+            setElectrons(next)
+          }}
+        />
       </div>
+      <div className="mt-4">
+        <NumberField label="Электроны" value={electrons} min={0} max={140} onChange={setElectrons} />
       </div>
-    </section>
+      <button type="button" className="mt-3 text-sm text-primary" onClick={() => setElectrons(z)}>
+        Вернуть нейтральный атом
+      </button>
+      <label className="mt-4 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} />
+        Сравнить со вторым нейтральным элементом
+      </label>
+      {compare ? (
+        <div className="mt-3">
+          <ElementSelect z={z2} label="Второй элемент, нейтральный" onChange={setZ2} />
+          <p className="mt-2 text-xs text-muted-foreground">Число электронов первого атома на второй не переносится.</p>
+        </div>
+      ) : null}
+      <ChemistPlate z={z} electrons={electrons} />
+      {compare ? <ChemistPlate z={z2} electrons={z2} compared /> : null}
+      <Shielding z={z} electrons={electrons} />
+    </LabWorkspace>
   )
 }
 
 function shellCountMessage(differ: boolean, hasInnerDOrF: boolean): string {
   if (differ) {
-    return 'Счёты разошлись. Так бывает, когда следующий s-уровень заполняется раньше, чем достроена d- или f-подоболочка. Кольца на рисунке этого не показывают: они всегда идут по 2n².'
+    return 'Счёты разошлись. Так бывает, когда следующий s-уровень заполняется раньше, чем достроена d- или f-подоболочка. Жёлтое кольцо на сцене — этот уровень. Сами кольца Бора всегда идут по 2n².'
   }
   if (hasInnerDOrF) {
     return 'Суммы по главному n совпали, но это не значит, что атом заполнялся по Бору. В конфигурации уже есть d- или f-электроны. У меди 4s¹ 3d¹⁰ суммы совпадают именно из-за исключения, а не потому что подоболочек нет.'
@@ -92,14 +95,18 @@ function countsDiffer(bohr: PrincipalShell[], principal: PrincipalShell[]): bool
   return principal.some((shell) => !bohr.some((item) => item.n === shell.n && item.count === shell.count))
 }
 
-function StagePane({ z, electrons }: { z: number; electrons: number }) {
+function modeChip(active: boolean) {
+  return `h-9 border px-3 text-sm ${active ? 'border-primary bg-primary text-on-primary' : 'border-border hover:bg-muted'}`
+}
+
+function StagePane({ z, electrons, mode }: { z: number; electrons: number; mode: 'bohr' | 'config' }) {
   const element = elementOf(z)
   const schematic = element ? schematicMassNumber(element.z, element.mass, element.massKind) : null
   const neutrons = schematic && element ? Math.max(0, schematic.massNumber - element.z) : z
   return (
-    <div className="relative min-h-[420px] border-white/10 xl:border-l">
+    <div className="relative min-h-0 border-white/10 xl:border-l">
       <div className="absolute inset-0">
-        <AtomStage protons={z} neutrons={neutrons} electrons={electrons} />
+        <ShellCloud z={z} neutrons={neutrons} electrons={electrons} mode={mode} />
       </div>
     </div>
   )
@@ -190,45 +197,18 @@ function ValenceBoxes({ valence }: { valence: Subshell[] }) {
   )
 }
 
-function Shielding({
-  z,
-  electrons,
-  orbital,
-  onOrbital,
-}: {
-  z: number
-  electrons: number
-  orbital: string
-  onOrbital: (id: string) => void
-}) {
-  const fills = configuration(z, electrons).fills
-  const occupied = fills.map((fill) => fill.id)
-  const current = occupied.includes(orbital) ? orbital : occupied[occupied.length - 1]
-  const result = current ? slaterShielding(z, fills, current) : null
-  if (!current || !result) return null
+function Shielding({ z, electrons }: { z: number; electrons: number }) {
+  const shells = principalShells(configuration(z, electrons).fills)
+  const outer = shells.at(-1)
+  if (!outer) return null
+  const inner = shells.filter(shell => shell.n < outer.n).reduce((sum, shell) => sum + shell.count, 0)
   return (
     <div className="mt-6 border-t border-border pt-4">
-      <h2 className="font-sans text-xl">Что чувствует выбранный электрон</h2>
+      <h2 className="font-sans text-xl">Притяжение к ядру и экранирование</h2>
+      <p className="mt-2 text-sm">Во внешней оболочке {outer.count} электронов. Во внутренних оболочках — {inner}.</p>
       <p className="mt-2 text-sm text-muted-foreground">
-        Zeff = Z − σ по правилам Слейтера. Меняйте орбиталь и смотрите, какие электроны входят в σ и с каким весом.
+        {inner > 0 ? 'Внутренние электроны частично ослабляют притяжение внешних электронов к ядру. Чем дальше внешний электрон и сильнее экранирование, тем легче его удалить.' : 'У этой частицы нет заполненных внутренних оболочек между ядром и внешними электронами.'}
       </p>
-      <label className="mt-3 block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="orbital">
-        Электрон на орбитали
-      </label>
-      <select id="orbital" className="mt-1 h-10 w-full border border-border bg-card px-2" value={current} onChange={(event) => onOrbital(event.target.value)}>
-        {occupied.map((id) => (
-          <option key={id} value={id}>
-            {id}
-          </option>
-        ))}
-      </select>
-      <p className="mt-3 font-mono text-sm">Zeff ≈ {result.zEff.toFixed(2)}</p>
-      <ul className="mt-2 text-sm text-muted-foreground">
-        {result.steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ul>
-      <p className="mt-2 text-xs text-muted-foreground">Полуэмпирическая оценка. Не заряд из метода Хартри–Фока и не измеренный заряд.</p>
     </div>
   )
 }

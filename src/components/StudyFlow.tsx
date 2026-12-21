@@ -1,17 +1,19 @@
-import { Link, useSearchParams } from 'react-router-dom'
-import { topicById, topicDone, topics, type Topic } from '../data/topics'
+import { CaretLeftIcon as CaretLeft } from '@phosphor-icons/react/CaretLeft'
+import { CaretRightIcon as CaretRight } from '@phosphor-icons/react/CaretRight'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { levelMeta, topicById, topicDone, topics, type Topic } from '../data/topics'
 import { taskById } from '../data/tasks'
 import { useProgress } from '../progress/ProgressContext'
 import type { Progress } from '../progress/store'
 
-const LAB_TOPICS: Record<string, string[]> = {
-  '/lab/builder': ['what-is-atom', 'nucleus', 'particles', 'z-and-a', 'isotopes', 'ions'],
-  '/lab/shells': ['shells', 'configurations', 'pauli', 'hund', 'shielding', 'multi-electron', 'history-models'],
-  '/lab/structure': ['configurations', 'pauli', 'hund', 'aufbau'],
-  '/lab/orbitals': ['orbital-shapes', 'wavefunction', 'schrodinger', 'probability-orbitals'],
-  '/lab/transitions': ['transitions', 'spectra'],
-  '/lab/periodic': ['periodic-intro', 'periodic-properties'],
-}
+export const labTrail = [
+  { to: '/lab/builder', label: 'Конструктор', hint: 'ядро и облако электронов' },
+  { to: '/lab/shells', label: 'Оболочки', hint: 'Бор против конфигурации' },
+  { to: '/lab/structure', label: 'Строение', hint: 'формы занятых орбиталей' },
+  { to: '/lab/orbitals', label: 'Орбитали', hint: 'электронные облака' },
+  { to: '/lab/transitions', label: 'Переходы', hint: 'уровни и линия спектра' },
+  { to: '/lab/periodic', label: 'Таблица', hint: 'радиус, I, χ' },
+] as const
 
 export function withFrom(to: string, topicId: string): string {
   const [path, query = ''] = to.split('?')
@@ -27,115 +29,60 @@ function labPathOf(to: string): string {
 export function resolveLabTopic(from: string | null, labPath: string, progress: Progress): Topic | undefined {
   const requested = from ? topicById(from) : undefined
   if (requested && labPathOf(requested.lab?.to ?? '') === labPath) return requested
-  const ids = LAB_TOPICS[labPath] ?? []
-  const candidates = ids.map((id) => topicById(id)).filter((topic): topic is Topic => topic !== undefined)
+  const candidates = topics.filter(topic => labPathOf(topic.lab?.to ?? '') === labPath)
   const withTask = candidates.find((topic) => topic.task && !topicDone(topic, progress))
   return withTask ?? candidates.find((topic) => !topicDone(topic, progress)) ?? candidates[candidates.length - 1]
 }
 
 export function StudyFlow({ topic, here }: { topic: Topic; here: 'topic' | 'lab' | 'task' }) {
   const { progress } = useProgress()
+  const navigate = useNavigate()
   const task = topic.task ? taskById(topic.task) : undefined
   const index = topics.findIndex((item) => item.id === topic.id)
+  const previous = topics[index - 1]
   const next = topics[index + 1]
-  const hasLab = Boolean(topic.lab && labPathOf(topic.lab.to).startsWith('/lab/'))
-  const read = progress.topics.includes(topic.id)
-  const labOpened = hasLab && topic.lab ? progress.labs.includes(labPathOf(topic.lab.to).split('/').pop() ?? '') : false
-  const solved = task ? progress.tasks[task.id]?.ok === true : false
-  const steps = [
-    { id: 'topic', label: 'Тема', to: `/topic/${topic.id}`, done: read, current: here === 'topic' },
-    ...(hasLab && topic.lab
-      ? [{ id: 'lab', label: 'Лаборатория', to: withFrom(topic.lab.to, topic.id), done: labOpened, current: here === 'lab' }]
-      : []),
-    ...(task
-      ? [{ id: 'task', label: 'Задание', to: `/practice/${task.id}?from=${topic.id}`, done: solved, current: here === 'task' }]
-      : []),
-  ]
-  const onward = nextStop(topic, here, {
-    hasLab,
-    labOpened,
-    solved,
-    nextId: next?.id,
-    nextTitle: next?.title,
-    taskTitle: task?.title,
-    taskId: task?.id,
-  })
+  const solved = task && progress.tasks[task.id]?.ok
+  const onward = task && !solved
+    ? here === 'task' ? undefined : { to: withFrom(`/practice/${task.id}`, topic.id), label: `К заданию · ${task.title}` }
+    : next ? { to: `/topic/${next.id}`, label: `Следующая тема · ${next.title}` } : { to: '/route', label: 'К маршруту' }
+
+  if (here === 'topic') {
+    return (
+      <nav className="lecture-navigation" aria-label="Навигация по темам">
+        <Link className="lecture-nav-button lecture-prev" to={previous ? `/topic/${previous.id}` : '/route'}
+          aria-label={previous ? `Предыдущая тема: ${previous.title}` : 'К маршруту'} title={previous?.title ?? 'Маршрут'}>
+          <CaretLeft size={18} aria-hidden /> {previous ? 'Назад' : 'Маршрут'}
+        </Link>
+        <div className="lecture-topic-picker">
+          <label htmlFor="lecture-topic-select" className="sr-only">Перейти к теме</label>
+          <select id="lecture-topic-select" value={topic.id} onChange={event => navigate(`/topic/${event.target.value}`)}>
+            {levelMeta.map(level => <optgroup key={level.level} label={level.title}>
+              {topics.filter(item => item.level === level.level).map(item => (
+                <option key={item.id} value={item.id}>{topics.indexOf(item) + 1}. {item.title}</option>
+              ))}
+            </optgroup>)}
+          </select>
+        </div>
+        {task && !solved ? <Link className="lecture-nav-button lecture-task" to={withFrom(`/practice/${task.id}`, topic.id)}>К заданию</Link> : null}
+        <Link className="lecture-nav-button lecture-next" to={next ? `/topic/${next.id}` : '/route'}
+          aria-label={next ? `Следующая тема: ${next.title}` : 'К маршруту'} title={next?.title ?? 'Маршрут'}>
+          {next ? 'Далее' : 'Маршрут'} <CaretRight size={18} aria-hidden />
+        </Link>
+      </nav>
+    )
+  }
 
   return (
-    <nav className="border-b border-border bg-card px-4 py-2" aria-label={`Ход темы «${topic.title}»`}>
-      <p className="text-xs tracking-[0.14em] text-muted-foreground uppercase">Тема → лаборатория → задание → следующая тема</p>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          {steps.map((step, stepIndex) => (
-            <li key={step.id} className="flex items-center gap-2">
-              {stepIndex > 0 ? <span className="text-muted-foreground" aria-hidden="true">→</span> : null}
-              <Link to={step.to} aria-current={step.current ? 'step' : undefined} className={step.current ? 'text-primary' : 'text-foreground'}>
-                {step.done ? '✓ ' : ''}
-                {step.label}
-              </Link>
-            </li>
-          ))}
-        </ol>
-        {onward ? (
-          <Link to={onward.to} className="ml-auto inline-flex h-9 items-center bg-primary px-3 text-sm text-on-primary">
-            {onward.label}
-          </Link>
-        ) : (
-          <span className="ml-auto text-sm text-muted-foreground">Следующая тема откроется после верного ответа</span>
-        )}
-      </div>
-      <p className="mt-1 text-xs text-muted-foreground">{topic.title}</p>
+    <nav aria-label="Продолжение маршрута" className={`${here === 'lab' ? 'lab-navigation ' : ''}flex flex-wrap items-center justify-between gap-3 border-y border-border bg-card px-5 py-3`}>
+      <Link to={`/topic/${topic.id}`} className="text-sm text-primary hover:underline">← {topic.title}</Link>
+      {onward && <Link to={onward.to} className="rounded bg-primary px-4 py-2 text-sm text-on-primary">{onward.label} →</Link>}
     </nav>
   )
-}
-
-function nextStop(
-  topic: Topic,
-  here: 'topic' | 'lab' | 'task',
-  state: { hasLab: boolean; labOpened: boolean; solved: boolean; nextId?: string; nextTitle?: string; taskTitle?: string; taskId?: string },
-): { to: string; label: string } | null {
-  if (here === 'topic' && state.hasLab && topic.lab && !state.labOpened) {
-    return { to: withFrom(topic.lab.to, topic.id), label: topic.lab.label }
-  }
-  if (here !== 'task' && state.taskId && !state.solved) {
-    return { to: `/practice/${state.taskId}?from=${topic.id}`, label: `Задание: ${state.taskTitle}` }
-  }
-  if (state.nextId && (here !== 'task' || state.solved || !state.taskId)) {
-    return { to: `/topic/${state.nextId}`, label: `Следующая тема: ${state.nextTitle}` }
-  }
-  if (!state.nextId && (here !== 'task' || state.solved || !state.taskId)) {
-    return { to: '/route', label: 'К маршруту' }
-  }
-  return null
 }
 
 export function LabFlow({ labPath }: { labPath: string }) {
   const [params] = useSearchParams()
   const { progress } = useProgress()
   const topic = resolveLabTopic(params.get('from'), labPath, progress)
-  if (!topic) return null
-  if (labPathOf(topic.lab?.to ?? '') !== labPath) return <InstrumentBar topic={topic} />
-  return <StudyFlow topic={topic} here="lab" />
-}
-
-function InstrumentBar({ topic }: { topic: Topic }) {
-  const task = topic.task ? taskById(topic.task) : undefined
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-card px-4 py-2 text-sm">
-      <span className="text-muted-foreground">Общая лаборатория. Ближайший шаг курса:</span>
-      <Link to={`/topic/${topic.id}`} className="text-primary">
-        {topic.title}
-      </Link>
-      {topic.lab ? (
-        <Link to={withFrom(topic.lab.to, topic.id)} className="text-primary">
-          {topic.lab.label}
-        </Link>
-      ) : null}
-      {task ? (
-        <Link to={`/practice/${task.id}?from=${topic.id}`} className="text-primary">
-          Задание: {task.title}
-        </Link>
-      ) : null}
-    </div>
-  )
+  return topic ? <StudyFlow topic={topic} here="lab" /> : null
 }

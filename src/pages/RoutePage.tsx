@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Button, Kicker } from '../components/ui'
 import { levelMeta, topicDone, topics, type Topic } from '../data/topics'
-import { taskById } from '../data/tasks'
 import { useProgress } from '../progress/ProgressContext'
 import type { Progress } from '../progress/store'
 
@@ -39,20 +38,24 @@ export function RoutePage() {
   const doneCount = topics.filter((topic) => stepState(topic, progress) === 'done').length
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-8">
+    <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8">
       <Kicker>Маршрут</Kicker>
       <h1 className="mt-2 font-sans text-4xl text-primary">Три контура, один атом</h1>
       <p className="mt-4 text-muted-foreground">
-        Внутри темы порядок один: прочитать, открыть её лабораторию, закрыть задание. Галочка появляется после верного ответа, а если задания нет — после открытия темы. Следующая тема идёт только после этого шага. Разделы не запираются.
+        Выберите тему. Внутри — объяснение, модель и связанная с ними практика. Тема с заданием засчитывается после верного ответа, остальные — при открытии.
       </p>
       <p className="mt-3 text-sm">
-        Закрыто {doneCount} из {topics.length}
+        Пройдено {doneCount} из {topics.length}
       </p>
+      <progress aria-label="Пройденные темы" className="mt-1 block h-2 w-full accent-accent" value={doneCount} max={topics.length} />
+      <nav aria-label="Уровни маршрута" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary underline underline-offset-4">
+        {levelMeta.map(level => <a key={level.level} href={`#level-${level.level}`}>{level.title}</a>)}
+      </nav>
       {levelMeta.map((level) => {
         const group = topics.filter((topic) => topic.level === level.level)
         const closed = group.filter((topic) => stepState(topic, progress) === 'done').length
         return (
-          <section key={level.level} className="mt-10">
+          <section id={`level-${level.level}`} key={level.level} className="mt-10">
             <div className="flex items-baseline justify-between gap-4">
               <h2 className="font-sans text-2xl">
                 0{level.level} {level.title}
@@ -65,36 +68,20 @@ export function RoutePage() {
             <ol className="mt-4">
               {group.map((topic, index) => {
                 const state = stepState(topic, progress)
-                const task = topic.task ? taskById(topic.task) : undefined
-                const attempts = topic.task ? progress.tasks[topic.task]?.attempts : undefined
-                const labSegment = topic.lab?.to.split('/').filter(Boolean).pop() ?? ''
-                const labOpened = topic.lab?.to.startsWith('/lab/')
-                  ? progress.labs.includes(labSegment)
-                  : topic.lab?.to.startsWith('/practice/')
-                    ? progress.tasks[labSegment]?.ok === true
-                    : false
                 return (
                   <li key={topic.id} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-4">
                     <div className="flex flex-col items-center">
                       <Mark state={state} />
                       {index < group.length - 1 ? <span className="w-px flex-1 bg-border" /> : null}
                     </div>
-                    <Link to={`/topic/${topic.id}`} className="mb-3 border border-border px-4 py-3 hover:bg-muted">
-                      <span className="flex items-baseline justify-between gap-3">
+                    <Link to={`/topic/${topic.id}`} className="mb-3 rounded-lg border border-border bg-card px-4 py-3 hover:bg-muted">
+                      <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                         <span className="font-sans text-lg text-foreground">{topic.title}</span>
                         <span className="text-xs tracking-[0.12em] text-muted-foreground uppercase">
                           {state === 'done' ? 'закрыто' : state === 'opened' ? 'в работе' : 'впереди'}
                         </span>
                       </span>
                       <span className="mt-1 block text-sm text-muted-foreground">{topic.lead}</span>
-                      <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        {task ? (
-                          <span>{state === 'done' ? 'Задание решено' : attempts ? `Задание: попыток ${attempts}` : 'Задание ещё не сдано'}</span>
-                        ) : (
-                          <span>Отдельного задания нет</span>
-                        )}
-                        {topic.lab ? <span>{labOpened ? 'Лаборатория открыта' : topic.lab.label}</span> : null}
-                      </span>
                     </Link>
                   </li>
                 )
@@ -103,7 +90,7 @@ export function RoutePage() {
           </section>
         )
       })}
-      <Button className="mt-4" onClick={reset}>
+      <Button className="mt-4" onClick={() => { if (window.confirm('Сбросить все пройденные темы и ответы на этом устройстве?')) reset() }}>
         Сбросить локальный прогресс
       </Button>
     </div>

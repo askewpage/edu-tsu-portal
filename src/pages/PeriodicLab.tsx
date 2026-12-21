@@ -29,58 +29,60 @@ export function PeriodicLab() {
   }
 
   return (
-    <section className="flex min-h-full flex-col xl:h-full xl:min-h-0 xl:overflow-hidden">
-      <LabFlow labPath="/lab/periodic" />
-      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="overflow-auto px-5 py-5">
-        <Kicker>Периодическая таблица</Kicker>
-        <div className="mt-3 flex items-end justify-between gap-4">
-          <h1 className="font-sans text-3xl text-primary">Свойства вдоль Z</h1>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={compare !== undefined}
-              onChange={(event) => setCompare(event.target.checked ? (z === 8 ? 16 : 8) : undefined)}
-            />
-            Режим сравнения
-          </label>
-        </div>
-        <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
-          {compare === undefined
-            ? 'Щелчок выбирает элемент. Цвет клетки — блок, не «тип вещества».'
-            : 'Сравнение включено: щелчок меняет второй элемент и не трогает первый. Чтобы сменить первый, выключите сравнение.'}
-        </p>
-        <div className="mt-4 overflow-x-auto">
-          <div className="min-w-[760px]">
+    <section className="periodic-lab">
+      <div className="periodic-workspace">
+        <div className="periodic-main">
+          <Kicker>Периодическая таблица</Kicker>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h1 className="font-sans text-3xl text-primary">Свойства вдоль Z</h1>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={compare !== undefined}
+                onChange={(event) => setCompare(event.target.checked ? (z === 8 ? 16 : 8) : undefined)}
+              />
+              Режим сравнения
+            </label>
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {compare === undefined
+              ? 'Выберите элемент, чтобы открыть его свойства.'
+              : 'Выберите второй элемент. Чтобы сменить первый, выключите сравнение.'}
+          </p>
+          <div className="mt-3">
             <PeriodicTable selected={z} compare={compare} onSelect={select} />
           </div>
+          {element && <a href="#element-properties" className="periodic-properties-link mt-2 inline-block rounded-md border border-border bg-card px-3 py-2 text-sm text-primary">
+            Свойства · {element.symbol}{other ? ` и ${other.symbol}` : ''} ↓
+          </a>}
+          <div className="mt-4 grid grid-cols-[minmax(4rem,0.5fr)_minmax(0,1.5fr)] items-end gap-3">
+            <label className="text-sm">
+              Период
+              <select className="mt-1 h-9 w-full border border-border bg-card px-2" value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
+                {[1, 2, 3, 4, 5, 6, 7].map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm">
+              Свойство
+              <select className="mt-1 h-9 w-full border border-border bg-card px-2" value={property} onChange={(event) => setProperty(event.target.value as typeof property)}>
+                <option value="ieKj">Энергия ионизации</option>
+                <option value="radiusPm">Ковалентный радиус</option>
+                <option value="en">Электроотрицательность</option>
+              </select>
+            </label>
+            {period >= 6 && <p className="col-span-full text-sm text-muted-foreground">На графике 6-го и 7-го периодов между 2-й и 4-й группой оставлен промежуток для лантаноидов или актиноидов.</p>}
+          </div>
+          <div className="mt-2">
+            <TrendChart period={period} property={property} selected={z} />
+          </div>
         </div>
-        <div className="mt-6 grid grid-cols-[160px_220px_minmax(0,1fr)] items-end gap-4">
-          <label className="text-sm">
-            Период
-            <select className="mt-1 h-10 w-full border border-border bg-card px-2" value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
-              {[1, 2, 3, 4, 5, 6, 7].map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            Свойство
-            <select className="mt-1 h-10 w-full border border-border bg-card px-2" value={property} onChange={(event) => setProperty(event.target.value as typeof property)}>
-              <option value="ieKj">Энергия ионизации</option>
-              <option value="radiusPm">Ковалентный радиус</option>
-              <option value="en">Электроотрицательность</option>
-            </select>
-          </label>
-          <p className="pb-2 text-xs text-muted-foreground">На графике 6-го и 7-го периодов между 2-й и 4-й группой оставлен промежуток: там стоят лантаноиды или актиноиды, и они не нарисованы столбцами.</p>
-        </div>
-        <div className="mt-3">
-          <TrendChart period={period} property={property} selected={z} />
-        </div>
+        <LabFlow labPath="/lab/periodic" />
       </div>
-      <aside className="overflow-auto border-l border-border px-5 py-5">
+      <aside id="element-properties" className="periodic-drawer">
         {element ? <ElementCard zLabel="Выбран" elementZ={element.z} /> : null}
         {other ? (
           <div className="mt-6 border-t border-border pt-4">
@@ -90,7 +92,6 @@ export function PeriodicLab() {
           <p className="mt-6 text-sm text-muted-foreground">Включите сравнение и щёлкните второй элемент. Повторный щелчок по нему снимает выбор.</p>
         )}
       </aside>
-      </div>
     </section>
   )
 }
@@ -109,16 +110,20 @@ function ElementCard({ elementZ, zLabel }: { elementZ: number; zLabel: string })
   return (
     <div>
       <p className="text-xs tracking-[0.14em] text-muted-foreground uppercase">{zLabel}</p>
-      <h2 className="font-sans text-3xl text-primary">
-        {element.symbol} <span className="text-xl text-foreground">{element.name}</span>
+      <h2 className="mt-2 flex items-center gap-3 text-primary">
+        <span className="flex min-h-[5rem] w-20 shrink-0 flex-col justify-center rounded-lg border border-border bg-muted px-2 text-center">
+          <span className="text-xs font-normal tracking-normal text-muted-foreground">{element.z}</span>
+          <span className="text-[2.4rem] leading-none font-semibold">{element.symbol}</span>
+        </span>
+        <span className="min-w-0 text-2xl leading-tight text-foreground break-words">{element.name}</span>
       </h2>
-      <p className="text-sm text-muted-foreground">
+      <p className="mt-3 text-base text-muted-foreground">
         {categoryLabel[element.category]}, блок {element.block}, период {element.period}, группа {element.group}
       </p>
       {layoutNotes[element.z] ? <p className="mt-2 text-sm">{layoutNotes[element.z]}</p> : null}
-      <p className="mt-3 break-words text-sm">{formatConfig(fills)}</p>
-      <p className="text-xs text-muted-foreground">{shorthand(fills) ?? 'полная запись, без остова'}</p>
-      <div className="mt-3">
+      <p className="mt-4 break-words font-mono text-base">{formatConfig(fills)}</p>
+      <p className="text-sm text-muted-foreground">{shorthand(fills) ?? 'полная запись, без остова'}</p>
+      <div className="mt-4 [&_.font-mono]:text-base [&_.text-xs]:text-sm">
         <Readout label="Радиус" value={element.radiusPm === null ? 'нет данных' : `${element.radiusPm} пм`} note="ковалентный, одинарная связь" />
         <Readout label="χ Полинга" value={element.en ?? 'не задана'} />
         <Readout

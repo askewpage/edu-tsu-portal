@@ -15,33 +15,32 @@ export function RadialPlot({ n, l, nuclearZ }: { n: number; l: number; nuclearZ:
   const nearest = samples.reduce((best, sample) => (Math.abs(sample.r - reading) < Math.abs(best.r - reading) ? sample : best), samples[0])
 
   return (
-    <svg
-      viewBox="0 0 640 168"
-      className="h-full w-full bg-card"
-      role="img"
-      aria-label="Радиальная плотность вероятности r в квадрате R в квадрате"
-      onMouseMove={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect()
-        const x = ((event.clientX - rect.left) / rect.width) * 640
-        setHover(((x - 44) / 560) * rMax)
-      }}
-      onMouseLeave={() => setHover(null)}
-    >
-      <text x="44" y="16" fill="#475569" fontSize="11" fontFamily="Roboto Mono, monospace">
-        r²R², нормировано на максимум
-      </text>
+    <figure className="flex h-full flex-col bg-card px-3 py-2">
+      <figcaption className="text-sm text-primary">Вероятность на разных расстояниях от ядра</figcaption>
+      <svg
+        viewBox="0 22 640 116"
+        preserveAspectRatio="none"
+        className="min-h-0 w-full flex-1"
+        role="img"
+        aria-label={`Наиболее вероятное расстояние ${(probable * 52.9177).toFixed(1)} пм`}
+        onPointerMove={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect()
+          const x = ((event.clientX - rect.left) / rect.width) * 640
+          setHover(((x - 44) / 560) * rMax)
+        }}
+        onPointerLeave={() => setHover(null)}
+      >
       <line x1="44" y1="132" x2="604" y2="132" stroke="#e4e7eb" />
       <line x1="44" y1="28" x2="44" y2="132" stroke="#e4e7eb" />
       <path d={path} fill="none" stroke="#1e3a5f" strokeWidth="2" />
       <line x1={xOf(probable)} y1="28" x2={xOf(probable)} y2="132" stroke="#059669" strokeDasharray="3 3" />
       <line x1={xOf(reading)} y1="28" x2={xOf(reading)} y2="132" stroke="#2563eb" />
       <circle cx={xOf(reading)} cy={yOf(nearest?.density ?? 0)} r="3.5" fill="#2563eb" />
-      <text x="44" y="154" fill="#0f172a" fontSize="12" fontFamily="Roboto Mono, monospace">
-        r = {reading.toFixed(2)} a₀ · r²R² = {(nearest?.density ?? 0).toFixed(2)} от максимума
-      </text>
-      <text x="430" y="154" fill="#059669" fontSize="12" fontFamily="Roboto Mono, monospace">
-        r_mp = {probable.toFixed(2)} a₀
-      </text>
-    </svg>
+      </svg>
+      <div className="flex flex-wrap justify-between gap-x-3 text-xs tabular-nums text-muted-foreground">
+        <span>r = {(reading * 52.9177).toFixed(1)} пм · {Math.round((nearest?.density ?? 0) * 100)}% максимума</span>
+        <span>Пик при {(probable * 52.9177).toFixed(1)} пм</span>
+      </div>
+    </figure>
   )
 }

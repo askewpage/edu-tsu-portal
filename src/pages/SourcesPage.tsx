@@ -33,35 +33,37 @@ const books = [
 
 export function SourcesPage() {
   return (
-    <div className="mx-auto max-w-3xl px-8 py-8">
+    <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8">
       <Kicker>Источники</Kicker>
-      <h1 className="mt-2 font-sans text-4xl text-primary">На чём держится расчёт</h1>
+      <h1 className="mt-2 font-sans text-4xl text-primary">Источники и границы моделей</h1>
       <p className="mt-4 text-muted-foreground">
         Формулы в лабораториях считаются в браузере из констант и аналитических выражений. Справочные свойства элементов не выдуманы интерфейсом: где числа нет, клетка пустая.
       </p>
-      <ul className="mt-8 border-t border-border">
+      <nav aria-label="На странице" className="my-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary underline underline-offset-4">
+        <a href="#data">Справочные данные</a><a href="#books">Учебники</a><a href="#limits">Границы моделей</a>
+      </nav>
+      <h2 id="data" className="mt-8 font-sans text-2xl">Справочные данные</h2>
+      <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-card px-5">
         {sources.map((source) => (
-          <li key={source.title} className="border-b border-border py-4">
-            <h2 className="font-sans text-xl">{source.title}</h2>
-            <p className="text-sm text-muted-foreground">{source.text}</p>
+          <li key={source.title} className="py-4">
+            <h3 className="font-sans text-xl text-primary">{source.title}</h3>
+            <p className="mt-1 text-muted-foreground">{source.text}</p>
           </li>
         ))}
       </ul>
-      <h2 className="mt-10 font-sans text-2xl">Учебники</h2>
-      <ul className="mt-3 list-disc pl-5 text-sm">
+      <h2 id="books" className="mt-10 font-sans text-2xl">Учебники</h2>
+      <ul className="mt-3 list-disc space-y-2 pl-5">
         {books.map((book) => (
           <li key={book}>{book}</li>
         ))}
       </ul>
-      <h2 className="mt-10 font-sans text-2xl">Что модель сознательно не делает</h2>
-      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+      <h2 id="limits" className="mt-10 font-sans text-2xl">Границы моделей</h2>
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-muted-foreground">
         <li>Кольца Бора не масштабированы как радиусы орбит и не являются орбиталями.</li>
-        <li>Формула Вайцзеккера — оценка капли с указанными коэффициентами, не измеренная энергия связи.</li>
-        <li>Правила Слейтера дают учебный Zeff, не результат Хартри–Фока.</li>
         <li>Спектр посчитан для одного электрона. Нейтральный гелий так описывать нельзя.</li>
-        <li>Тонкая структура, лэмбовский сдвиг и правила интенсивностей в числовой ответ не входят.</li>
+        <li>Модель спектра показывает основные энергетические переходы.</li>
         <li>Цвет линии — условное восприятие, не расчёт CIE.</li>
-        <li>Облако орбитали — точки выше порога |ψ|², а не выборка с плотностью, пропорциональной вероятности. Радиальная кривая r²R² этому порогу не подчиняется.</li>
+        <li>Облака отдельных орбиталей строятся по распределению вероятности для атома с одним электроном. В многоэлектронном атоме формы и размеры приближённые, f-подоболочки показаны суммарно. Обновление точек иллюстрирует возможные положения электронов.</li>
         <li>Ядро в лаборатории оболочек рисуется для наиболее распространённого изотопа, если он есть в справочнике, а не для округлённого атомного веса.</li>
       </ul>
     </div>

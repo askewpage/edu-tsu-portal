@@ -45,7 +45,7 @@ export const ORBITAL_CATALOG: OrbitalSpec[] = [
   { id: '2py', label: '2py', n: 2, l: 1, note: 'Две доли вдоль оси y.' },
   { id: '3s', label: '3s', n: 3, l: 0, note: 'Два радиальных узла.' },
   { id: '3pz', label: '3pz', n: 3, l: 1, note: 'Угловая форма p и один радиальный узел.' },
-  { id: '3dz2', label: '3d_z²', n: 3, l: 2, note: 'Доля вдоль z и тор в плоскости xy.' },
+  { id: '3dz2', label: '3d_z²', n: 3, l: 2, note: 'Две доли вдоль z и кольцо в плоскости xy.' },
   { id: '3dx2y2', label: '3d_x²−y²', n: 3, l: 2, note: 'Четыре доли в плоскости xy, вдоль осей.' },
   { id: '3dxy', label: '3d_xy', n: 3, l: 2, note: 'Четыре доли между осями x и y.' },
   { id: '4fz3', label: '4f_z³', n: 4, l: 3, note: 'Одна из семи действительных f-орбиталей.' },
@@ -74,6 +74,10 @@ function angular(id: string, x: number, y: number, z: number): number {
       return (x * x - y * y) / r2
     case '3dxy':
       return (x * y) / r2
+    case '3dxz':
+      return (x * z) / r2
+    case '3dyz':
+      return (y * z) / r2
     case '4fz3':
       return (z * (2 * z * z - 3 * x * x - 3 * y * y)) / (r * r2)
     case '4fxyz':
@@ -90,35 +94,45 @@ export function waveValue(id: string, n: number, l: number, x: number, y: number
 
 export type CloudPoint = { x: number; y: number; z: number; sign: 1 | -1 }
 
-/** Область, где |ψ|² не ниже доли fraction от максимума. Это форма орбитали, не равномерный шар. */
-export function sampleOrbital(id: string, count = 7000, nuclearZ = 1, fraction = 0.12): CloudPoint[] {
+/** Sample positions from radial probability and angular probability independently. */
+export function sampleOrbital(id: string, count = 7000, nuclearZ = 1): CloudPoint[] {
   const spec = ORBITAL_CATALOG.find((item) => item.id === id)
-  if (!spec) return []
-  const rMax = (spec.n * spec.n * 2.3) / nuclearZ + 0.6
-  const draft: CloudPoint[] = []
-  const densities: number[] = []
-  let maxDensity = 1e-12
-  for (let index = 0; index < 28000; index += 1) {
-    const radius = rMax * Math.cbrt(Math.random())
-    const cosTheta = Math.random() * 2 - 1
-    const sinTheta = Math.sqrt(Math.max(0, 1 - cosTheta * cosTheta))
-    const phi = Math.random() * Math.PI * 2
-    const x = radius * sinTheta * Math.cos(phi)
-    const y = radius * sinTheta * Math.sin(phi)
-    const z = radius * cosTheta
-    const psi = waveValue(spec.id, spec.n, spec.l, x, y, z, nuclearZ)
-    const density = psi * psi
-    if (density > maxDensity) maxDensity = density
-    draft.push({ x, y, z, sign: psi >= 0 ? 1 : -1 })
-    densities.push(density)
+  return spec ? sampleSubshell(spec.n, spec.l, spec.id, count, nuclearZ) : []
+}
+
+export function sampleSubshell(n: number, l: number, shape: string, count: number, nuclearZ = 1): CloudPoint[] {
+  const bins = 2048
+  const step = n * n * 6 / nuclearZ / bins
+  const cumulative = new Float64Array(bins + 1)
+  for (let i = 1; i <= bins; i++) {
+    const r = (i - 0.5) * step
+    const radial = radialWave(n, l, r, nuclearZ)
+    cumulative[i] = cumulative[i - 1] + (r * radial) ** 2
   }
-  const selected: CloudPoint[] = []
-  for (let index = 0; index < draft.length; index += 1) {
-    if (densities[index] >= maxDensity * fraction) selected.push(draft[index])
-  }
-  if (selected.length <= count) return selected
-  const step = selected.length / count
-  return Array.from({ length: count }, (_, index) => selected[Math.floor(index * step)])
+  const total = cumulative[bins]
+  // The unnormalized angular factors are bounded by one, except dz² and fz³.
+  const bound = shape === '3dz2' || shape === '4fz3' ? 4 : 1
+  return Array.from({ length: count }, () => {
+    const target = Math.random() * total
+    let lo = 0
+    let hi = bins
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >>> 1
+      if (cumulative[mid] < target) lo = mid
+      else hi = mid
+    }
+    const radius = (lo + Math.random()) * step
+    let x: number, y: number, z: number, factor: number
+    do {
+      z = Math.random() * 2 - 1
+      const phi = Math.random() * Math.PI * 2
+      const ring = Math.sqrt(1 - z * z)
+      x = ring * Math.cos(phi)
+      y = ring * Math.sin(phi)
+      factor = shape === 'spherical' ? 1 : angular(shape, x, y, z)
+    } while (Math.random() * bound > factor * factor)
+    return { x: radius * x, y: radius * y, z: radius * z, sign: factor >= 0 ? 1 : -1 }
+  })
 }
 
 /** Нормированная радиальная плотность r²R². Максимум кривой равен 1. */
