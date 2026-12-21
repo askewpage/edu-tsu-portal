@@ -10,12 +10,13 @@ import { PlanetIcon as Planet } from '@phosphor-icons/react/Planet'
 import { SidebarSimpleIcon as SidebarSimple } from '@phosphor-icons/react/SidebarSimple'
 import { TableIcon as Table } from '@phosphor-icons/react/Table'
 import { WaveSineIcon as WaveSine } from '@phosphor-icons/react/WaveSine'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { labTrail } from './StudyFlow'
 import { topics } from '../data/topics'
 import { tasks } from '../data/tasks'
 import { useProgress } from '../progress/ProgressContext'
+import { useReducedMotion } from './useReducedMotion'
 
 const links = [
   ['/', 'Обсерватория', House],
@@ -44,6 +45,7 @@ export function AppShell() {
   const mainRef = useRef<HTMLElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(loadCollapsed)
+  const reducedMotion = useReducedMotion()
   useLayoutEffect(() => {
     mainRef.current?.scrollTo(0, 0)
     setMenuOpen(false)
@@ -55,9 +57,22 @@ export function AppShell() {
   const { progress } = useProgress()
   const solved = tasks.filter(task => progress.tasks[task.id]?.ok).length
 
+  function animateIcon(event: MouseEvent<HTMLElement>) {
+    if (reducedMotion || !(event.target instanceof Element)) return
+    const icon = event.target.closest('a, button')?.querySelector('svg')
+    if (!icon) return
+    icon.getAnimations().forEach(animation => animation.cancel())
+    icon.animate([
+      { transform: 'scale(1) rotate(0deg)' },
+      { transform: 'scale(.82) rotate(-8deg)', offset: 0.25 },
+      { transform: 'scale(1.16) rotate(7deg)', offset: 0.65 },
+      { transform: 'scale(1) rotate(0deg)' },
+    ], { duration: 380, easing: 'ease-out' })
+  }
+
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-background lg:flex-row">
-      <aside className="app-sidebar" data-collapsed={collapsed}>
+      <aside className="app-sidebar" data-collapsed={collapsed} onClick={animateIcon}>
         <div className="sidebar-header">
           <div className="sidebar-heading">
             <NavLink to="/" end aria-label="АТОМ, главная" title="АТОМ, главная" className="sidebar-brand">
