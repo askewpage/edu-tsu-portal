@@ -9,8 +9,6 @@ export function NuclidePlate({
   charge,
   atomicWeight,
   weightIsMixture,
-  restMev,
-  binding,
 }: {
   symbol: string | null
   name: string
@@ -20,8 +18,6 @@ export function NuclidePlate({
   charge: number
   atomicWeight: string | null
   weightIsMixture: boolean
-  restMev: number
-  binding: string
 }) {
   const magnitude = Math.abs(charge)
   const chargeText = charge === 0 ? '' : `${magnitude === 1 ? '' : magnitude}${charge > 0 ? '+' : '−'}`
@@ -58,8 +54,6 @@ export function NuclidePlate({
           </p>
         </div>
       </div>
-      <p className="mt-3 text-sm">{binding}</p>
-      <p className="mt-1 text-xs text-muted-foreground">Сумма масс покоя {restMev.toFixed(1)} МэВ, без дефекта масс.</p>
     </figure>
   )
 }

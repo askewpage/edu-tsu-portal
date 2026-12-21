@@ -67,7 +67,7 @@ export function Observatory() {
         <div className="relative h-[clamp(20rem,52svh,38rem)] shrink-0 overflow-hidden rounded-xl xl:h-auto xl:min-h-72 xl:flex-1 xl:rounded-none bg-viewport">
           <OrbitalView orbitalId={orbitalId} />
           <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-viewport/90 px-4 py-2 text-sm text-[#cbd5e1]">
-            {spec.label}. Область, где |ψ|² выше 12% максимума. Синий и янтарный — знак ψ, не заряд.
+            {spec.label}. Чем гуще точки, тем выше вероятность обнаружения электрона.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t border-border bg-card p-3">

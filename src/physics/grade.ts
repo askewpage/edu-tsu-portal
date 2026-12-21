@@ -61,7 +61,7 @@ export function gradeQuantum(input: { n: number; l: number; ml: number; ms: numb
 export function gradeFill(boxes: BoxState[], electrons: number): Grade {
   const result = gradeBoxes(boxes, electrons)
   if (result.ok) {
-    return { ok: true, summary: 'Распределение согласовано с Паули и Хундом.', detail: 'Общий переворот всех спинов тоже верен: направление оси квантования выбирается произвольно.' }
+    return { ok: true, summary: 'Распределение согласовано с Паули и Хундом.', detail: 'Можно перевернуть все стрелки: важно, чтобы неспаренные электроны имели параллельные спины.' }
   }
   return { ok: false, summary: 'Распределение нарушает правило.', detail: result.messages.join(' ') }
 }
@@ -83,7 +83,7 @@ export function gradeSymbol(answer: string, answers: string[], explain: string):
   if (answers.some((item) => normalize(item) === text)) {
     return { ok: true, summary: 'Выбор верный.', detail: explain }
   }
-  return { ok: false, summary: 'Это не тот элемент.', detail: explain }
+  return { ok: false, summary: 'Ответ неверный.', detail: explain }
 }
 
 export function gradeSlater(value: number, z: number, electrons: number, orbital: string): Grade {

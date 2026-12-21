@@ -38,6 +38,7 @@ export function StageView({
   resetKey,
   frameKey,
   distance,
+  viewpoint,
   reduced,
   autoRotate,
   build,
@@ -49,6 +50,7 @@ export function StageView({
   /** Смена этого ключа заново ставит камеру. Пересборка модели сама по себе зум не трогает. */
   frameKey?: string
   distance: number
+  viewpoint?: [number, number, number]
   reduced: boolean
   autoRotate: boolean
   build: (content: THREE.Group) => void
@@ -63,12 +65,14 @@ export function StageView({
   const reducedRef = useRef(reduced)
   const rotateRef = useRef(autoRotate)
   const distanceRef = useRef(distance)
+  const viewpointRef = useRef(viewpoint)
   const viewKey = frameKey ?? resetKey
   buildRef.current = build
   frameRef.current = onFrame
   reducedRef.current = reduced
   rotateRef.current = autoRotate
   distanceRef.current = distance
+  viewpointRef.current = viewpoint
 
   useEffect(() => {
     const host = hostRef.current
@@ -177,7 +181,8 @@ export function StageView({
     const stage = api.current
     if (!stage) return
     const span = Math.max(distanceRef.current, 1.4)
-    stage.camera.position.set(span * 0.78, span * 0.42, span * 0.7)
+    const [x, y, z] = viewpointRef.current ?? [0.78, 0.42, 0.7]
+    stage.camera.position.set(span * x, span * y, span * z)
     stage.camera.near = Math.max(0.02, span / 90)
     stage.camera.far = span * 14
     stage.camera.updateProjectionMatrix()

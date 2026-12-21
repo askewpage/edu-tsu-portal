@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { elements } from '../data/elements'
 import type { Topic } from '../data/topics'
-import { formatConfig, neutralConfig, slaterShielding } from '../physics/electrons'
+import { formatConfig, neutralConfig } from '../physics/electrons'
 import { spectralLines } from '../physics/hydrogen'
 import { ORBITAL_CATALOG } from '../physics/orbitals'
 import { OrbitalView } from './OrbitalView'
+import { GlossaryText } from './Glossary'
 import { EnergyDiagram, SpectrumBar } from './EnergyDiagram'
 import { withFrom } from './StudyFlow'
 import { NucleusView } from './stage/NucleusView'
@@ -36,12 +37,11 @@ export function TopicFigure({ topic }: { topic: Topic }) {
     caption = `Протоны · ${z}　Нейтроны · ${n}　Электроны · ${z}. Массовое число A = ${z+n}. Масштаб ядра увеличен.`
     if (hydrogen) controls = choices(['Протий', 'Дейтерий'], choice, select)
   } else if (topic.id === 'shielding' || topic.id === 'multi-electron') {
-    const orbital = choice === 0 ? '3s' : '1s'
-    const shielding = slaterShielding(11, neutralConfig(11), orbital)
-    title = 'Экранирование в атоме натрия'
-    controls = choices(['Внешний электрон 3s', 'Внутренний электрон 1s'], choice, select)
-    drawing = <ShellCloud z={11} neutrons={12} electrons={11} mode="config" />
-    caption = `Для электрона ${orbital} оценка по Слейтеру даёт σ = ${shielding?.sigma.toFixed(2)} и Z_eff = ${shielding?.zEff.toFixed(2)} при заряде ядра Z = 11.`
+    const z = choice === 0 ? 3 : 11
+    title = 'Экранирование у щелочных металлов'
+    controls = choices(['Литий', 'Натрий'], choice, select)
+    drawing = <ShellCloud z={z} neutrons={z === 3 ? 4 : 12} electrons={z} mode="config" />
+    caption = choice === 0 ? 'У лития одна внутренняя оболочка и внешний электрон 2s.' : 'У натрия две внутренние оболочки. Внешний электрон 3s дальше от ядра и легче удаляется.'
   } else if (path === '/lab/shells') {
     const history = topic.id === 'history-models'
     title = history ? 'Калий в двух моделях' : 'Электронные оболочки натрия'
@@ -52,7 +52,7 @@ export function TopicFigure({ topic }: { topic: Topic }) {
     const z = Number(new URLSearchParams(lab?.to.split('?')[1]).get('e')) || 6
     title = 'Занятые орбитали · ' + elements[z-1].name
     drawing = <StructureCloud z={z} preview />
-    caption = formatConfig(neutralConfig(z)) + ' · Показаны валентные орбитали. Голубая и розовая точки обозначают противоположные проекции спина.'
+    caption = formatConfig(neutralConfig(z)) + ' · Показаны облака занятых валентных орбиталей. Цвета обозначают типы подоболочек.'
   } else if (path === '/lab/transitions') {
     title = topic.id === 'spectra' ? 'Линии серии Бальмера' : 'Энергетические уровни водорода'
     drawing = topic.id === 'spectra' ? <div className="grid h-full place-items-center"><SpectrumBar lines={spectralLines(2, 1, 7)} onDark /></div> :
@@ -70,23 +70,19 @@ export function TopicFigure({ topic }: { topic: Topic }) {
     drawing = <svg viewBox="0 0 320 140" className="h-full w-full" aria-label="Синусоида, длина волны обратно пропорциональна импульсу" role="img"><path d="M0 70H320" stroke="#64748b"/><polyline points={wave} fill="none" stroke="#7aa2ff" strokeWidth="2"/></svg>
     controls = choices(['Импульс p', 'Импульс 2p'], choice, select)
     caption = 'При удвоении импульса расстояние между соседними гребнями уменьшается вдвое.'
-  } else if (topic.id === 'spin-orbit') {
-    title = 'Расщепление уровня 2p'
-    drawing = <svg viewBox="0 0 320 160" className="h-full w-full" role="img" aria-label="Уровень 2p разделяется на два уровня"><path d="M30 80H110 M195 48H290 M195 112H290" stroke="#7aa2ff" strokeWidth="3"/><path d="M110 80L195 48 M110 80L195 112" stroke="#94a3b8" strokeDasharray="3 4"/><g fill="white" fontSize="14"><text x="52" y="71">2p</text><text x="206" y="40">j = 3/2</text><text x="206" y="104">j = 1/2</text></g></svg>
-    caption = 'Энергия растёт вверх. Расстояние между уровнями на схеме увеличено.'
   } else {
     const specs = ['2pz', '1s', '2s', '3dxy'].map(id => ORBITAL_CATALOG.find(item => item.id === id)!)
     const spec = specs[choice]
     title = 'Орбитали водорода'
     drawing = <OrbitalView orbitalId={spec.id} />
     controls = choices(specs.map(item => item.label), choice, select)
-    caption = `n = ${spec.n}, l = ${spec.l}. ${spec.note} Облако показывает область, где |ψ|² выше 12% максимума. Цвет обозначает знак ψ.`
+    caption = `${spec.note} Густота точек соответствует вероятности обнаружения электрона.`
   }
   return <figure className="topic-figure overflow-hidden rounded-xl border border-border bg-card">
     <h2 className="px-5 py-3 font-sans text-lg text-primary">{title}</h2>
     <div className="topic-drawing relative bg-viewport">{drawing}</div>
     <figcaption className="grid gap-3 p-5 text-sm text-muted-foreground">
-      {controls}<p>{caption}</p>
+      {controls}<p><GlossaryText text={caption} /></p>
       {lab && <Link className="w-fit font-semibold text-primary underline decoration-border underline-offset-4 hover:decoration-current" to={withFrom(lab.to,topic.id)}>В лабораторию · {lab.label} →</Link>}
     </figcaption>
   </figure>

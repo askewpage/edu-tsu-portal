@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Kicker } from '../components/ui'
+import { CompletionBadge, Kicker } from '../components/ui'
 import { levelMeta, topicById } from '../data/topics'
 import { difficultyLabel, tasks } from '../data/tasks'
 import { useProgress } from '../progress/ProgressContext'
@@ -13,7 +13,7 @@ const kinds: Record<string, string> = {
   levels: 'уровни',
   numeric: 'расчёт',
   slater: 'Zeff',
-  symbol: 'сравнение',
+  symbol: 'выбор',
 }
 
 export function PracticePage() {
@@ -35,12 +35,12 @@ export function PracticePage() {
             {group.map(task => {
               const result = progress.tasks[task.id]
               return <li key={task.id}>
-                <Link to={`/practice/${task.id}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted">
+                <Link to={`/practice/${task.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-muted">
                   <div>
                     <span className="block font-sans text-lg text-primary">{task.title}</span>
                     <span className="text-sm text-muted-foreground">{topicById(task.topic)?.title} · {kinds[task.kind]} · {difficultyLabel[task.difficulty]}</span>
                   </div>
-                  <span className="text-sm text-muted-foreground">{result?.ok ? '✓ Зачтено' : result ? 'Есть попытка' : 'К заданию →'}</span>
+                  {result?.ok ? <CompletionBadge /> : <span className="text-sm text-muted-foreground">{result ? 'Есть попытка' : 'К заданию →'}</span>}
                 </Link>
               </li>
             })}

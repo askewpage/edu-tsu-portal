@@ -65,7 +65,7 @@ export function StructureLab() {
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               Синим выделен хвост после остова благородного газа. У {element?.symbol} это {formatConfig(parts.valence) || 'вся внешняя оболочка'}.
-              Ячейки ниже — то же основное состояние, что точки спинов на орбиталях. Сравнение с кольцами Бора — в <Link to="/lab/shells" className="text-primary">лаборатории оболочек</Link>, форма одной ψ — в <Link to="/lab/orbitals" className="text-primary">орбиталях</Link>.
+              Ячейки ниже показывают заполнение электронных орбиталей. Сравнить оболочки можно в <Link to="/lab/shells" className="text-primary">лаборатории оболочек</Link>, а форму отдельного облака — в <Link to="/lab/orbitals" className="text-primary">орбиталях</Link>.
             </p>
           </div>
           <div className="shrink-0 border-t border-border bg-card py-3">
@@ -115,13 +115,13 @@ export function StructureLab() {
             </div>
             {tableOpen ? (
               <div className="mt-4 max-h-64 overflow-auto">
-                <div className="min-w-[760px]"><PeriodicTable selected={z} onSelect={choose} /></div>
+                <PeriodicTable selected={z} onSelect={choose} />
               </div>
             ) : null}
           </div>
           <div className="flex flex-wrap gap-2 pt-3">
             <button type="button" aria-pressed={order === 'n'} className={chip(order === 'n')} onClick={() => setOrder('n')}>
-              По числу n
+              По номеру оболочки
             </button>
             <button type="button" aria-pressed={order === 'energy'} className={chip(order === 'energy')} onClick={() => setOrder('energy')}>
               По энергии заполнения

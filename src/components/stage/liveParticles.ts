@@ -33,6 +33,9 @@ type LiveBody = {
   baseIntensity: number
   born: number
   leaving: boolean
+  offset: THREE.Vector3
+  destination: THREE.Vector3
+  nextChange: number
 }
 
 export type LiveSet = {
@@ -83,7 +86,7 @@ export function electronCloudPosition(index: number, count: number, radius: numb
   return new THREE.Vector3(Math.cos(theta) * ring * layer, y * layer, Math.sin(theta) * ring * layer)
 }
 
-export function reconcile(set: LiveSet, specs: ParticleSpec[], frame: StageFrame) {
+export function reconcile(set: LiveSet, specs: ParticleSpec[], frame: StageFrame, moving = true) {
   const first = !set.primed
   const glide = first || frame.reduced ? 1 : 1 - Math.exp(-frame.dt * 8)
   const wanted = new Set(specs.map((spec) => spec.id))
@@ -94,6 +97,16 @@ export function reconcile(set: LiveSet, specs: ParticleSpec[], frame: StageFrame
       continue
     }
     retarget(existing, spec, frame.time, glide)
+    if (frame.reduced) existing.offset.set(0, 0, 0)
+    else if (moving) {
+      if (frame.time >= existing.nextChange) {
+        const amplitude = spec.kind === 'electron' ? spec.position.length() * 0.32 : spec.scale * 0.28
+        existing.destination.randomDirection().multiplyScalar(amplitude * Math.cbrt(Math.random()))
+        existing.nextChange = frame.time + 0.12 + Math.random() * 0.28
+      }
+      existing.offset.lerp(existing.destination, 1 - Math.exp(-frame.dt * 12))
+    }
+    existing.target.add(existing.offset)
   }
   for (const [id, body] of set.bodies) {
     if (wanted.has(id) || body.leaving) continue
@@ -155,6 +168,9 @@ function spawn(set: LiveSet, spec: ParticleSpec, time: number, quiet: boolean): 
     baseIntensity: intensity,
     born: quiet ? time - 5 : time,
     leaving: false,
+    offset: new THREE.Vector3(),
+    destination: new THREE.Vector3(),
+    nextChange: time,
   }
 }
 

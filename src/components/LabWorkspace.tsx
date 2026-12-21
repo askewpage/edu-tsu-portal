@@ -24,8 +24,8 @@ export function LabWorkspace({ path, name, title, introduction, scene, children 
           <div className="lab-controls">{children}</div>
         </div>
         <div className="lab-scene">{scene}</div>
+        <LabFlow labPath={path} />
       </div>
-      <LabFlow labPath={path} />
     </section>
   )
 }

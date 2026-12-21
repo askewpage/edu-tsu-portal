@@ -4,7 +4,7 @@ import { ShellCloud } from '../components/stage/ShellCloud'
 import { LabWorkspace } from '../components/LabWorkspace'
 import { ElementSelect, NumberField } from '../components/ui'
 import { elementOf } from '../data/elements'
-import { SUBSHELLS, bohrShells, configuration, formatConfig, principalShells, shorthand, slaterShielding, type PrincipalShell, type Subshell } from '../physics/electrons'
+import { SUBSHELLS, bohrShells, configuration, formatConfig, principalShells, shorthand, type PrincipalShell, type Subshell } from '../physics/electrons'
 import { schematicMassNumber } from '../physics/nucleus'
 import { hundBoxes, splitCore } from '../physics/structure'
 import { useProgress } from '../progress/ProgressContext'
@@ -13,7 +13,6 @@ export function ShellsLab() {
   const { openLab } = useProgress()
   const [z, setZ] = useState(21)
   const [electrons, setElectrons] = useState(21)
-  const [orbital, setOrbital] = useState('4s')
   const [compare, setCompare] = useState(false)
   const [mode, setMode] = useState<'bohr' | 'config'>('config')
   const [z2, setZ2] = useState(26)
@@ -75,7 +74,7 @@ export function ShellsLab() {
       ) : null}
       <ChemistPlate z={z} electrons={electrons} />
       {compare ? <ChemistPlate z={z2} electrons={z2} compared /> : null}
-      <Shielding z={z} electrons={electrons} orbital={orbital} onOrbital={setOrbital} />
+      <Shielding z={z} electrons={electrons} />
     </LabWorkspace>
   )
 }
@@ -198,45 +197,18 @@ function ValenceBoxes({ valence }: { valence: Subshell[] }) {
   )
 }
 
-function Shielding({
-  z,
-  electrons,
-  orbital,
-  onOrbital,
-}: {
-  z: number
-  electrons: number
-  orbital: string
-  onOrbital: (id: string) => void
-}) {
-  const fills = configuration(z, electrons).fills
-  const occupied = fills.map((fill) => fill.id)
-  const current = occupied.includes(orbital) ? orbital : occupied[occupied.length - 1]
-  const result = current ? slaterShielding(z, fills, current) : null
-  if (!current || !result) return null
+function Shielding({ z, electrons }: { z: number; electrons: number }) {
+  const shells = principalShells(configuration(z, electrons).fills)
+  const outer = shells.at(-1)
+  if (!outer) return null
+  const inner = shells.filter(shell => shell.n < outer.n).reduce((sum, shell) => sum + shell.count, 0)
   return (
     <div className="mt-6 border-t border-border pt-4">
-      <h2 className="font-sans text-xl">Что чувствует выбранный электрон</h2>
+      <h2 className="font-sans text-xl">Притяжение к ядру и экранирование</h2>
+      <p className="mt-2 text-sm">Во внешней оболочке {outer.count} электронов. Во внутренних оболочках — {inner}.</p>
       <p className="mt-2 text-sm text-muted-foreground">
-        Zeff = Z − σ по правилам Слейтера. Меняйте орбиталь и смотрите, какие электроны входят в σ и с каким весом.
+        {inner > 0 ? 'Внутренние электроны частично ослабляют притяжение внешних электронов к ядру. Чем дальше внешний электрон и сильнее экранирование, тем легче его удалить.' : 'У этой частицы нет заполненных внутренних оболочек между ядром и внешними электронами.'}
       </p>
-      <label className="mt-3 block text-xs tracking-[0.14em] text-muted-foreground uppercase" htmlFor="orbital">
-        Электрон на орбитали
-      </label>
-      <select id="orbital" className="mt-1 h-10 w-full border border-border bg-card px-2" value={current} onChange={(event) => onOrbital(event.target.value)}>
-        {occupied.map((id) => (
-          <option key={id} value={id}>
-            {id}
-          </option>
-        ))}
-      </select>
-      <p className="mt-3 font-mono text-sm">Zeff ≈ {result.zEff.toFixed(2)}</p>
-      <ul className="mt-2 text-sm text-muted-foreground">
-        {result.steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ul>
-      <p className="mt-2 text-xs text-muted-foreground">Полуэмпирическая оценка. Не заряд из метода Хартри–Фока и не измеренный заряд.</p>
     </div>
   )
 }

@@ -44,7 +44,7 @@ export function NucleusView({
             Крупно ядро
           </button>
           <button type="button" className={chip(!spinCamera)} aria-pressed={!spinCamera} onClick={() => setSpinCamera((value) => !value)}>
-            {spinCamera ? 'Пауза' : 'Вращать'}
+            {spinCamera ? 'Пауза' : 'Продолжить'}
           </button>
       </>}>
       <StageView
@@ -75,7 +75,7 @@ export function NucleusView({
             })
           }
           const glide = settle(frame, model.particles.primed)
-          reconcile(model.particles, specs, frame)
+          reconcile(model.particles, specs, frame, spinCamera)
           const showCloud = counts.focus !== 'core'
           model.shell.visible = showCloud
           model.haze.visible = showCloud && (count > 0 || anyId(model.particles, 'e'))
@@ -93,7 +93,7 @@ export function NucleusView({
           : focus === 'core'
             ? 'Каждый шар — нуклон: красный протон, серый нейтрон. Электроны в этом кадре спрятаны: в настоящем атоме они далеко снаружи.'
             : 'Синяя дымка — все электроны сразу, без деления на оболочки. Ядро увеличено, иначе его не разглядеть. Оболочки по n — в следующей лаборатории.'}
-        {quiet ? null : <span className="mt-1 block text-slate-400">Тяните, чтобы повернуть. Колёсико меняет масштаб.</span>}
+        {quiet ? null : <span className="mt-1 block text-slate-400">Движение частиц показано условно. Тяните, чтобы повернуть. Колёсико меняет масштаб.</span>}
       </p>
     </SceneFrame>
   )

@@ -55,7 +55,7 @@ export function ShellCloud({
   return (
     <SceneFrame controls={<>
           <button type="button" className={chip(!spinCamera)} aria-pressed={!spinCamera} onClick={() => setSpinCamera((value) => !value)}>
-          {spinCamera ? 'Пауза' : 'Вращать'}
+          {spinCamera ? 'Пауза' : 'Продолжить'}
         </button>
       </>}>
       <StageView
@@ -105,7 +105,7 @@ export function ShellCloud({
             })
           })
           const glide = settle(frame, model.particles.primed)
-          reconcile(model.particles, specs, frame)
+          reconcile(model.particles, specs, frame, spinCamera)
           const glowRadius = nextCore * 1.08
           model.scratch.set(glowRadius, glowRadius, glowRadius)
           model.glow.scale.lerp(model.scratch, glide)
@@ -130,7 +130,7 @@ export function ShellCloud({
           ? 'Кольца — ёмкости 2n². Электроны одного цвета, потому что модель Бора не знает s, p, d, f.'
           : 'Цвет: синий s, зелёный p, янтарный d, фиолетовый f. Радиус кольца — главное число n, не орбита.'}
         {diverge ? ' Жёлтое кольцо — уровень, где два счёта не совпали.' : ' На этом атоме суммы по n совпадают.'}
-        <span className="mt-1 block text-slate-400">Движение электронов схематическое. Тяните сцену, чтобы повернуть.</span>
+        <span className="mt-1 block text-slate-400">Движение условно показывает изменчивость положения электронов. Тяните сцену, чтобы повернуть.</span>
       </p>
     </SceneFrame>
   )

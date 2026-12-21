@@ -6,15 +6,8 @@ import { LabWorkspace } from '../components/LabWorkspace'
 import { NumberField } from '../components/ui'
 import { categoryLabel, elementOf } from '../data/elements'
 import { configuration, formatConfig, shorthand } from '../physics/electrons'
-import { ionicCharge, isotopeNote, massNumber, restEnergyMev, weizsaecker } from '../physics/nucleus'
+import { ionicCharge, isotopeNote, massNumber } from '../physics/nucleus'
 import { useProgress } from '../progress/ProgressContext'
-
-function bindingNote(binding: { bindingMev: number; perNucleon: number } | null, mass: number): string {
-  if (!binding) return 'Для A < 2 формула капли не применяется.'
-  if (binding.bindingMev <= 0) return 'Модель даёт отрицательную энергию связи: в этой оценке нуклид не связан. Для лёгких и сильно несимметричных ядер формула ненадёжна.'
-  if (mass < 12) return `Для лёгкого ядра оценка грубая. Полная B ≈ ${binding.bindingMev.toFixed(1)} МэВ.`
-  return `Формула Вайцзеккера, полная B ≈ ${binding.bindingMev.toFixed(0)} МэВ. Это не измеренная энергия.`
-}
 
 const presets = [
   { label: '¹H', protons: 1, neutrons: 0, electrons: 1 },
@@ -37,7 +30,6 @@ export function BuilderLab() {
   const charge = ionicCharge(protons, electrons)
   const mass = massNumber(protons, neutrons)
   const config = configuration(protons, electrons)
-  const binding = weizsaecker(protons, neutrons)
 
   const short = shorthand(config.fills)
 
@@ -85,8 +77,6 @@ export function BuilderLab() {
         charge={charge}
         atomicWeight={element ? String(element.mass) : null}
         weightIsMixture={element?.massKind === 'weight'}
-        restMev={restEnergyMev(protons, neutrons, electrons)}
-        binding={binding ? `Оценка B/A ≈ ${binding.perNucleon.toFixed(2)} МэВ. ${bindingNote(binding, mass)}` : bindingNote(binding, mass)}
       />
       <p className="mt-4 text-sm">{isotopeNote(protons, neutrons)}</p>
       <p className="mt-3 text-sm">

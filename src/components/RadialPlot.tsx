@@ -16,13 +16,13 @@ export function RadialPlot({ n, l, nuclearZ }: { n: number; l: number; nuclearZ:
 
   return (
     <figure className="flex h-full flex-col bg-card px-3 py-2">
-      <figcaption className="text-sm text-primary">Радиальная плотность r²R²</figcaption>
+      <figcaption className="text-sm text-primary">Вероятность на разных расстояниях от ядра</figcaption>
       <svg
         viewBox="0 22 640 116"
         preserveAspectRatio="none"
         className="min-h-0 w-full flex-1"
         role="img"
-        aria-label={`Максимум радиальной плотности при r = ${probable.toFixed(2)} a₀`}
+        aria-label={`Наиболее вероятное расстояние ${(probable * 52.9177).toFixed(1)} пм`}
         onPointerMove={(event) => {
           const rect = event.currentTarget.getBoundingClientRect()
           const x = ((event.clientX - rect.left) / rect.width) * 640
@@ -38,8 +38,8 @@ export function RadialPlot({ n, l, nuclearZ }: { n: number; l: number; nuclearZ:
       <circle cx={xOf(reading)} cy={yOf(nearest?.density ?? 0)} r="3.5" fill="#2563eb" />
       </svg>
       <div className="flex flex-wrap justify-between gap-x-3 text-xs tabular-nums text-muted-foreground">
-        <span>r = {reading.toFixed(2)} a₀ · {Math.round((nearest?.density ?? 0) * 100)}% максимума</span>
-        <span>Пик при {probable.toFixed(2)} a₀</span>
+        <span>r = {(reading * 52.9177).toFixed(1)} пм · {Math.round((nearest?.density ?? 0) * 100)}% максимума</span>
+        <span>Пик при {(probable * 52.9177).toFixed(1)} пм</span>
       </div>
     </figure>
   )

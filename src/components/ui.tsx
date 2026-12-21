@@ -1,3 +1,4 @@
+import { CheckCircleIcon as CheckCircle } from '@phosphor-icons/react/CheckCircle'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { elements, elementOf } from '../data/elements'
 
@@ -221,4 +222,12 @@ export function ElementSelect({
 
 export function Kicker({ children }: { children: ReactNode }) {
   return <p className="text-xs tracking-[0.16em] text-muted-foreground uppercase">{children}</p>
+}
+
+export function CompletionBadge() {
+  return (
+    <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-md border border-emerald-200 bg-emerald-100 px-3 py-1.5 text-sm font-semibold text-emerald-800">
+      <CheckCircle size={23} weight="fill" aria-hidden /> Зачтено
+    </span>
+  )
 }
